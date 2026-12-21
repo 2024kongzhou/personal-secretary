@@ -24,3 +24,8 @@ __pycache__/
 quick_tunnel.*
 tunnel_cron.log
 .DS_Store
+
+# ===== 隧道日志轮转 + 前端bak（2026-12-21 治理）=====
+tunnel.log
+tunnel.log.*
+web/*.bak-*

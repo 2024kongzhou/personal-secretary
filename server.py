@@ -432,7 +432,8 @@ def _spark_sina_intraday(code):
         return []
 
 def _get_weather():
-    """滨州天气 - wttr.in 免费接口,真实数据"""
+    """滨州天气 - 多源容灾: wttr.in > open-meteo, 任一可用即返回真实数据"""
+    # 源1: wttr.in (字段全,含湿度/体感/最高最低)
     try:
         d = _http_get_json("https://wttr.in/Binzhou?format=j1&lang=zh")
         cur = d["current_condition"][0]
@@ -445,6 +446,34 @@ def _get_weather():
             "humidity": cur["humidity"],
             "wind": cur.get("windspeedKmph"),
             "max": today.get("maxtempC"), "min": today.get("mintempC"),
+            "ok": True
+        }
+    except Exception:
+        pass
+    # 源2: open-meteo (wttr.in挂时兜底,无湿度/体感则留空)
+    try:
+        d = _http_get_json("https://api.open-meteo.com/v1/forecast?"
+                           "latitude=37.38&longitude=117.97&current_weather=true"
+                           "&hourly=relative_humidity_2m&forecast_days=1&timezone=auto")
+        cw = d["current_weather"]
+        # 湿度：open-meteo 在 hourly 里，取当前小时
+        try:
+            hum_list = d.get("hourly", {}).get("relative_humidity_2m", [])
+            hum_now = hum_list[0] if hum_list else None
+        except Exception:
+            hum_now = None
+        wc = int(cw.get("weathercode", 0))
+        wmap = {0:"晴",1:"多云",2:"多云",3:"阴",45:"雾",48:"雾",51:"毛毛雨",53:"小雨",
+                55:"小雨",61:"中雨",63:"中雨",65:"大雨",71:"小雪",73:"中雪",75:"大雪",
+                80:"阵雨",81:"阵雨",82:"强阵雨",95:"雷阵雨",96:"雷阵雨",99:"雷阵雨"}
+        return {
+            "city": "滨州",
+            "temp": str(round(cw.get("temperature", 0))),
+            "feels": None,
+            "desc": wmap.get(wc, "多云"),
+            "humidity": hum_now,
+            "wind": str(round(cw.get("windspeed", 0))),
+            "max": None, "min": None,
             "ok": True
         }
     except Exception:
@@ -758,6 +787,98 @@ def analyze(record):
     return record
 
 
+# ========== AI 周复盘 (review) ==========
+def _collect_week_data():
+    """收集本周数据：已完成的待办、最近记录、项目进度"""
+    data = {"done_tasks": [], "records": [], "projects": []}
+    # 已完成待办（本地 localStorage 由前端传入，这里取最近记录）
+    try:
+        rec = load_recent_records(limit=30)
+        for r in rec:
+            route = r.get("route", "")
+            txt = (r.get("original_text") or r.get("content") or "").strip()
+            if txt:
+                data["records"].append(f"[{route}] {txt[:60]}")
+    except Exception as e:
+        logger.warning(f"收集记录失败: {e}")
+    # 项目进度
+    try:
+        cfg = load_config()
+        prog = cfg.get("project_progress", {})
+        for name, pct in prog.items():
+            data["projects"].append(f"{name}: {pct}%")
+    except Exception:
+        pass
+    return data
+
+
+def _generate_review(done_tasks=None):
+    """生成复盘。优先调 SenseNova；AI 不可用时降级为本地统计复盘"""
+    cfg = load_config()
+    ai_cfg = cfg.get("ai", {})
+
+    # 收集数据
+    week = _collect_week_data()
+    tasks_str = "\n".join(f"- {t}" for t in (done_tasks or [])[:20]) or "（本周暂无已完成待办）"
+    records_str = "\n".join(f"- {r}" for r in week["records"][:15]) or "（暂无近期记录）"
+    projects_str = "\n".join(f"- {p}" for p in week["projects"]) or "（暂无项目进度）"
+
+    ai_result = None
+    if ai_cfg.get("enabled") and ai_cfg.get("key"):
+        prompt = f"""你是一个高效的个人助理。请根据以下本周工作数据，生成一段简洁的复盘（200字以内）。
+要求：①先总结完成情况（1-2句）；②提炼2-3个亮点或进展；③给出1-2条下周建议。语气务实、鼓励，别空话。
+
+【本周已完成待办】
+{tasks_str}
+
+【近期记录】
+{records_str}
+
+【项目进度】
+{projects_str}
+
+直接输出复盘正文，不要标题，不要 markdown。"""
+        try:
+            payload = json.dumps({
+                "model": ai_cfg.get("model", "SenseChat-5"),
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.7
+            }).encode()
+            req = urllib.request.Request(
+                f"{ai_cfg.get('url')}/chat/completions",
+                data=payload,
+                headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req, timeout=20) as r:
+                res = json.loads(r.read().decode())
+                ai_result = res["choices"][0]["message"]["content"].strip()
+        except Exception as e:
+            logger.warning(f"AI 复盘生成失败，降级本地统计: {e}")
+
+    if ai_result:
+        return {"ok": True, "review": ai_result, "model": ai_cfg.get("model")}
+
+    # 降级：本地统计复盘
+    n_tasks = len(done_tasks or [])
+    n_records = len(week.get("records", []))
+    proj_lines = week.get("projects", [])
+    avg = 0
+    if proj_lines:
+        try:
+            avg = sum(int(p.split(":")[1].strip().rstrip("%")) for p in proj_lines) // len(proj_lines)
+        except Exception:
+            avg = 0
+    parts = [f"本周完成待办 {n_tasks} 项，沉淀记录 {n_records} 条。"]
+    if proj_lines:
+        parts.append(f"在推进 {len(proj_lines)} 个项目，平均进度约 {avg}%。")
+    if n_tasks == 0 and n_records == 0:
+        parts.append("本周记录较少，下周可以从一个小目标开始，保持节奏。")
+    else:
+        parts.append("保持这个推进节奏，下周建议聚焦未完成的高优先级事项，把最关键的一件事先落地。")
+    review = "".join(parts)
+    return {"ok": True, "review": review, "model": "local-stats", "ai_available": False}
+
+
 # ========== 自动归类落盘 (auto-file) ==========
 # 置信度阈值: high/medium 自动归档, low 留在 inbox 等人工确认
 AUTO_FILE_CONFIDENCE = {"high", "medium"}
@@ -833,7 +954,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.5"
+    server_version = "PersonalSecretary/0.5.2"
 
     def log_message(self, fmt, *args):
         return
@@ -922,13 +1043,15 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/projects":
                 cfg = load_config()
                 plist = cfg.get("project_list", ["A工地"])
-                return self.send_json(200, {"ok": True, "projects": plist})
+                prog = cfg.get("project_progress", {})
+                return self.send_json(200, {"ok": True, "projects": plist,
+                                            "progress": {p: int(prog.get(p, 0)) for p in plist}})
 
             if path == "/api/health":
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.5", "capture": "L0",
+                    "version": "0.5.2", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1011,7 +1134,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.5",
+                    "version": "0.5.2",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -1220,6 +1343,16 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception as e:
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
+            if path == "/api/review":
+                length = int(self.headers.get("Content-Length", "0"))
+                try:
+                    body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+                    done_tasks = body.get("done_tasks") or []
+                    result = _generate_review(done_tasks)
+                    return self.send_json(200, result)
+                except Exception as e:
+                    return self.send_json(500, {"ok": False, "error": str(e)})
+
             if path == "/api/polish":
                 length = int(self.headers.get("Content-Length", "0"))
                 try:
@@ -1343,13 +1476,25 @@ class Handler(BaseHTTPRequestHandler):
                         new_plist = body.get("projects")
                         if isinstance(new_plist, list):
                             plist = new_plist
+                    elif action == "progress":
+                        # 更新项目进度百分比(0-100)
+                        try:
+                            pct = int(body.get("progress", 0))
+                        except (TypeError, ValueError):
+                            pct = 0
+                        pct = max(0, min(100, pct))
+                        prog = cfg.setdefault("project_progress", {})
+                        if name in plist:
+                            prog[name] = pct
                     elif action == "delete":
                         if name in plist:
                             plist.remove(name)
+                            cfg.get("project_progress", {}).pop(name, None)
 
                     cfg["project_list"] = plist
                     save_config(cfg)
-                    return self.send_json(200, {"ok": True, "projects": plist})
+                    prog_out = {p: int(cfg.get("project_progress", {}).get(p, 0)) for p in plist}
+                    return self.send_json(200, {"ok": True, "projects": plist, "progress": prog_out})
                 except Exception as e:
                     return self.send_json(500, {"ok": False, "error": str(e)})
 

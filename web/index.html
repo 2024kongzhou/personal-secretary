@@ -295,21 +295,21 @@
       -webkit-backdrop-filter: blur(20px) saturate(180%);
       border-top: 0.5px solid var(--border-color);
     }
-    .hero-capture .hc-hint { margin-top: 4px; }
+    .hero-capture .hc-hint { margin-top: 4px; color: var(--text-secondary); font-size: 12px; opacity: 0.95; }
     .hero-capture-box {
       display: flex; align-items: center; gap: 12px;
       background: var(--surface-elevated);
-      border: 2px solid var(--primary-color);
+      border: 1px solid rgba(0,113,227,0.18);
       border-radius: 28px;
       padding: 15px 20px;
-      box-shadow: var(--card-shadow-hover);
+      box-shadow: var(--card-shadow-hover), 0 0 0 3px rgba(0,113,227,0.05);
     }
     .hc-icon { color: var(--primary-color); display: inline-flex; flex-shrink: 0; }
     .hc-placeholder {
       flex: 1; font-size: 14.5px; color: var(--text-primary); font-weight: 600; line-height: 1.4;
     }
     .hc-hint {
-      text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 10px;
+      text-align: center; font-size: 11.5px; color: var(--text-secondary); margin-top: 10px;
       letter-spacing: 0.3px;
     }
     [data-theme="vibrant"] .hero-capture-box { border-radius: 12px; }
@@ -336,6 +336,51 @@
     /* 首页极简模式：隐藏搜索栏/筛选/PC顶部头（对齐概念图） */
     body.dash-mode .notes-list-toolbar,
     body.dash-mode .notes-list-header { display: none !important; }
+
+    /* ===== 第一期：高密度仪表盘 KPI + 快捷入口 ===== */
+    .dash-kpi-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-tile {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .kpi-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--card-shadow-hover);
+    }
+    .kpi-num {
+      font-size: 26px; font-weight: 800; line-height: 1.1;
+      color: var(--text-primary); letter-spacing: -0.5px;
+    }
+    .kpi-label {
+      font-size: 11.5px; color: var(--text-muted); margin-top: 4px;
+      letter-spacing: 0.3px;
+    }
+    .dash-quick-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      margin-bottom: 14px;
+    }
+    .quick-tile {
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 14px 8px;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .quick-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--card-shadow-hover);
+    }
+    .quick-tile svg { width: 22px; height: 22px; color: var(--primary-color); }
+    .quick-tile span { font-size: 11.5px; color: var(--text-secondary); }
 
     /* ==========================================================================
        概念图质感还原 —— 背景氛围 / 卡片圆角阴影 / 天气大字 / 标题下划线
@@ -448,20 +493,18 @@
       content: '';
       position: absolute;
       border-radius: 50%;
-      filter: blur(70px);
-      opacity: 0.75;
+      filter: blur(80px);
+      opacity: 0.32;
     }
     .bg-glow::before {
       width: 520px; height: 520px;
       top: -140px; right: -100px;
       background: radial-gradient(circle, rgba(0,113,227,0.55), transparent 68%);
-      animation: float1 18s ease-in-out infinite;
     }
     .bg-glow::after {
       width: 460px; height: 460px;
       bottom: -120px; left: -80px;
       background: radial-gradient(circle, rgba(168,85,247,0.45), transparent 68%);
-      animation: float2 22s ease-in-out infinite;
     }
     /* 中部再加一个青色光斑，丰富层次 */
     .bg-glow > .glow-mid {
@@ -470,8 +513,8 @@
       top: 40%; left: 50%;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(56,189,248,0.4), transparent 70%);
-      filter: blur(70px);
-      animation: float1 26s ease-in-out infinite reverse;
+      filter: blur(80px);
+      opacity: 0.22;
     }
     @keyframes float1 {
       0%,100% { transform: translate(0,0) scale(1); }
@@ -1109,9 +1152,7 @@
     }
 
     .recorder-btn .recorder-icon {
-      font-size: 34px;
       line-height: 1;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
       transition: transform 0.2s ease;
     }
 
@@ -1789,18 +1830,18 @@
       <nav class="primary-nav">
         <p class="nav-label">常用</p>
         <button class="nav-item active" id="pc-nav-dash" onclick="switchNav('dash')">
-          <span class="nav-icon">⌂</span><span>首页</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="rgba(125,125,135,0.16)" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg></span><span>首页</span>
         </button>
         <button class="nav-item" id="pc-nav-inbox" onclick="switchNav('inbox')">
-          <span class="nav-icon">✏️</span><span>记一笔</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="rgba(125,125,135,0.16)" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span><span>记一笔</span>
         </button>
         <button class="nav-item" id="pc-nav-remind" onclick="switchNav('remind')">
-          <span class="nav-icon">☑️</span><span>待办</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="rgba(125,125,135,0.16)" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span>待办</span>
         </button>
 
         <p class="nav-label" style="margin-top:20px;">我的</p>
         <button class="nav-item" id="pc-nav-mine" onclick="switchNav('mine')">
-          <span class="nav-icon">👤</span><span>我的</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" width="17" height="17" fill="rgba(125,125,135,0.16)" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>我的</span>
         </button>
       </nav>
 
@@ -1846,7 +1887,7 @@
       <!-- 搜索与筛选工具栏 -->
       <div class="notes-list-toolbar" id="mainToolbar">
         <div class="search-box">
-          <span class="search-icon">🔍</span>
+          <span class="search-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
           <input type="text" class="search-input" id="globalFilterInput" placeholder="全局搜索便签、事项、现场、凭证..." oninput="onGlobalFilterInput()">
         </div>
         <div class="filter-group">
@@ -1872,8 +1913,78 @@
 
           <!-- 1. 工作台首页 -->
           <div id="section-dash">
+            <!-- KPI 指标行（高密度仪表盘） -->
+            <div class="dash-kpi-row" id="dashKpiRow">
+              <div class="kpi-tile" onclick="switchNav('remind')">
+                <div class="kpi-num" id="kpiTodo">–</div>
+                <div class="kpi-label">今日待办</div>
+              </div>
+              <div class="kpi-tile" onclick="switchNav('proj')">
+                <div class="kpi-num" id="kpiProj">–</div>
+                <div class="kpi-label">进行项目</div>
+              </div>
+              <div class="kpi-tile" onclick="switchNav('ideas')">
+                <div class="kpi-num" id="kpiSpark">–</div>
+                <div class="kpi-label">灵感收集</div>
+              </div>
+              <div class="kpi-tile" onclick="switchNav('money')">
+                <div class="kpi-num" id="kpiMoney">–</div>
+                <div class="kpi-label">账户记账</div>
+              </div>
+            </div>
+
+            <!-- 快捷入口宫格 -->
+            <div class="dash-quick-grid" id="dashQuickGrid">
+              <div class="quick-tile" onclick="switchNav('inbox')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                <span>收件箱</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('remind')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>待办提醒</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('proj')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>项目</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('ideas')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                <span>灵感</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('money')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <span>记账</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('mine')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>资料</span>
+              </div>
+              <div class="quick-tile" onclick="document.getElementById('dailyBriefingCard').scrollIntoView({behavior:'smooth'})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                <span>行情日报</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('sett')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>设置</span>
+              </div>
+            </div>
+
+            <!-- 项目进度概览 -->
+            <div class="note-card" id="dashProjectProgress" style="cursor:default;margin-bottom:12px;">
+              <div class="note-card-header" style="margin-bottom:10px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                  <div class="note-title" style="font-size:14px;">项目进度</div>
+                  <span style="font-size:11px;color:var(--text-muted);">点击进度条可调整</span>
+                </div>
+              </div>
+              <div id="dashProjProgressList" style="display:flex;flex-direction:column;gap:10px;">
+                <div style="color:var(--text-muted);font-size:12px;">正在加载项目...</div>
+              </div>
+            </div>
+
             <!-- ① 今日日报聚合大卡（提醒清单+天气+行情+要闻）；问候语已去掉，日期在顶部品牌栏 -->
-            <div class="note-card" id="dailyBriefingCard" style="cursor:default;margin-bottom:12px;border-left:4px solid var(--accent-warm);">
+            <div class="note-card" id="dailyBriefingCard" style="cursor:default;margin-bottom:12px;border-left:4px solid #e8833a;">
               <div class="note-card-header" style="margin-bottom:10px;">
                 <div style="display:flex;align-items:center;gap:8px;">
                   <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-warm)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -1884,13 +1995,34 @@
               </div>
               <!-- 提醒清单（在日报卡内，概念图布局） -->
               <div class="brief-reminders">
-                <div class="br-title">今日提醒</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                  <div class="br-title" style="margin-bottom:0;">今日提醒</div>
+                  <div id="todayExecPct" style="font-size:11px;font-weight:700;color:var(--primary-color);"></div>
+                </div>
+                <div id="todayExecBar" style="height:6px;background:var(--bg-tertiary);border-radius:3px;overflow:hidden;margin-bottom:10px;display:none;">
+                  <div id="todayExecFill" style="height:100%;background:linear-gradient(90deg,#e8833a,#d9662a);border-radius:3px;width:0%;transition:width .4s ease;"></div>
+                </div>
                 <div id="dashTodayReminders" style="display:flex;flex-direction:column;gap:6px;">
                   <div style="color:var(--text-muted);font-size:12px;padding:4px 0;">正在加载待办事项...</div>
                 </div>
               </div>
               <div id="briefingContent">
                 <div style="color:var(--text-muted);font-size:12px;padding:8px 0;">正在加载今日日报...</div>
+              </div>
+            </div>
+
+            <!-- AI 周复盘 -->
+            <div class="note-card" id="dashReviewCard" style="cursor:default;margin-bottom:12px;">
+              <div class="note-card-header" style="margin-bottom:10px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                  <div class="note-title" style="font-size:14px;">AI 复盘</div>
+                  <span style="font-size:11px;color:var(--text-muted);" id="reviewModelTag"></span>
+                </div>
+                <button class="btn-pill" onclick="loadReview()" title="生成本周复盘">生成</button>
+              </div>
+              <div id="reviewContent" style="font-size:13px;line-height:1.7;color:var(--text-secondary);">
+                <div style="color:var(--text-muted);font-size:12px;">点击右上角「生成」，AI 根据你本周的待办与项目进度自动生成复盘</div>
               </div>
             </div>
 
@@ -1963,10 +2095,10 @@
 
               <div style="display:flex;gap:10px;margin-bottom:12px;">
                 <button class="btn btn-secondary" type="button" style="flex:1;" onclick="openPhotoPicker('inbox')">
-                  <span>📷</span><span>拍照 / 相册</span>
+                  <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span>拍照 / 相册</span>
                 </button>
                 <label class="btn btn-secondary" style="flex:1;cursor:pointer;">
-                  <span>📁</span><span>选择文件</span>
+                  <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span>选择文件</span>
                   <input type="file" id="inboxFileGeneral" multiple style="display:none;" onchange="onFileSelected(this, 'inboxFileName')">
                 </label>
               </div>
@@ -1976,7 +2108,7 @@
                 <div class="recorder-deck" id="inboxRecorderDeck">
                   <div class="recorder-ring">
                     <div class="recorder-btn" id="inboxVoiceBar" data-target="inbox">
-                      <span class="recorder-icon">🎙</span>
+                      <span class="recorder-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg></span>
                       <span class="recorder-sublabel">REC</span>
                     </div>
                   </div>
@@ -2014,7 +2146,7 @@
                   <div class="note-title">记账凭证录入</div>
                   <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">选择类目上传发票单据或进行语音记账</div>
                 </div>
-                <button class="btn-pill" onclick="toggleAccountManager()">⚙ 类目管理</button>
+                <button class="btn-pill" onclick="toggleAccountManager()"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> 类目管理</button>
               </div>
 
               <div class="field-group">
@@ -2037,10 +2169,10 @@
 
               <div style="display:flex;gap:10px;margin-bottom:12px;">
                 <button class="btn btn-secondary" type="button" style="flex:1;" onclick="openPhotoPicker('money')">
-                  <span>🧾</span><span>拍照 / 发票凭证</span>
+                  <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span>拍照 / 发票凭证</span>
                 </button>
                 <label class="btn btn-secondary" style="flex:1;cursor:pointer;">
-                  <span>📁</span><span>上传文件</span>
+                  <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span>上传文件</span>
                   <input type="file" id="moneyFileGeneral" multiple style="display:none;" onchange="onFileSelected(this, 'moneyFileName')">
                 </label>
               </div>
@@ -2050,7 +2182,7 @@
                 <div class="recorder-deck" id="moneyRecorderDeck">
                   <div class="recorder-ring">
                     <div class="recorder-btn" id="moneyVoiceBar" data-target="money">
-                      <span class="recorder-icon">🎙</span>
+                      <span class="recorder-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg></span>
                       <span class="recorder-sublabel">REC</span>
                     </div>
                   </div>
@@ -2113,7 +2245,7 @@
                   <div class="note-title">现场档案采集</div>
                   <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">选择目标工程项目，上传现场巡查照片或口播</div>
                 </div>
-                <button class="btn-pill" onclick="toggleProjectManager()">⚙ 管理项目</button>
+                <button class="btn-pill" onclick="toggleProjectManager()"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> 管理项目</button>
               </div>
 
               <div class="field-group">
@@ -2136,10 +2268,10 @@
 
               <div style="display:flex;gap:10px;margin-bottom:12px;">
                 <button class="btn btn-secondary" type="button" style="flex:1;" onclick="openPhotoPicker('proj')">
-                  <span>📷</span><span>拍照 / 现场照片</span>
+                  <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span>拍照 / 现场照片</span>
                 </button>
                 <label class="btn btn-secondary" style="flex:1;cursor:pointer;">
-                  <span>📁</span><span>图纸/资料</span>
+                  <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span>图纸/资料</span>
                   <input type="file" id="projFileGeneral" multiple style="display:none;" onchange="onFileSelected(this, 'projFileName')">
                 </label>
               </div>
@@ -2149,7 +2281,7 @@
                 <div class="recorder-deck" id="projRecorderDeck">
                   <div class="recorder-ring">
                     <div class="recorder-btn" id="projVoiceBar" data-target="proj">
-                      <span class="recorder-icon">🎙</span>
+                      <span class="recorder-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg></span>
                       <span class="recorder-sublabel">REC</span>
                     </div>
                   </div>
@@ -2200,10 +2332,10 @@
 
               <div style="display:flex;gap:10px;margin-bottom:8px;">
                 <button class="btn btn-secondary" type="button" style="flex:1;" onclick="openPhotoPicker('ideas')">
-                  <span>📷</span><span>拍照 / 附图</span>
+                  <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span>拍照 / 附图</span>
                 </button>
                 <label class="btn btn-secondary" style="flex:1;cursor:pointer;">
-                  <span>📁</span><span>添加文件</span>
+                  <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span>添加文件</span>
                   <input type="file" id="ideasFileGeneral" multiple style="display:none;" onchange="onFileSelected(this, 'ideasFileName')">
                 </label>
               </div>
@@ -2214,7 +2346,7 @@
                 <div class="recorder-deck" id="ideasRecorderDeck">
                   <div class="recorder-ring">
                     <div class="recorder-btn" id="ideasVoiceBar" data-target="ideas">
-                      <span class="recorder-icon">🎙</span>
+                      <span class="recorder-icon"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg></span>
                       <span class="recorder-sublabel">REC</span>
                     </div>
                   </div>
@@ -2249,7 +2381,7 @@
             <div class="note-card" style="cursor:default;margin-bottom:16px;">
               <div class="note-card-header">
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span style="font-size:20px;">🎨</span>
+                  <span style="display:inline-flex;color:var(--primary-color);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg></span>
                   <div>
                     <div class="note-title">界面视觉与排版偏好</div>
                     <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">个性化定制属于你的专属工作台主题配色、正文字体及缩放比例</div>
@@ -2299,7 +2431,7 @@
             <div class="note-card" style="cursor:default;margin-bottom:16px;">
               <div class="note-card-header">
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span style="font-size:20px;">🧠</span>
+                  <span style="display:inline-flex;color:var(--primary-color);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44A2.5 2.5 0 0 1 4.5 17.5a2.5 2.5 0 0 1-1.55-4.46A2.5 2.5 0 0 1 4 9a2.5 2.5 0 0 1 2-4 2.5 2.5 0 0 1 3.5-3z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.54-2.44 2.5 2.5 0 0 0 1.55-4.46A2.5 2.5 0 0 0 20 9a2.5 2.5 0 0 0-2-4 2.5 2.5 0 0 0-3.5-3z"/></svg></span>
                   <div>
                     <div class="note-title">AI 大模型服务与认知引擎</div>
                     <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">配置智能收件箱意图分类、单据记账要素提取与多模态识别的服务通道</div>
@@ -2343,7 +2475,7 @@
                   <label class="field-label">API Key 授权密钥 (飞牛本地安全隔离存储)</label>
                   <div style="display:flex;gap:8px;">
                     <input type="password" id="cfgAiKey" placeholder="请输入 API Key（留空则保持原有配置）" oninput="markSettingDirty()" style="flex:1;">
-                    <button class="btn btn-secondary" style="height:42px;width:42px;padding:0;" onclick="togglePasswordVisibility('cfgAiKey', this)">👁</button>
+                    <button class="btn btn-secondary" style="height:42px;width:42px;padding:0;" onclick="togglePasswordVisibility('cfgAiKey', this)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
                   </div>
                   <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">密钥仅保存在内网宿主机，绝不外泄给第三方</div>
                 </div>
@@ -2354,7 +2486,7 @@
             <div class="note-card" style="cursor:default;margin-bottom:16px;">
               <div class="note-card-header">
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span style="font-size:20px;">🎙</span>
+                  <span style="display:inline-flex;color:var(--primary-color);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg></span>
                   <div>
                     <div class="note-title">硬件录音笔与音视频采集参数</div>
                     <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">控制硬件录音笔按键触控模式、振动反馈与高保真原件落盘规则</div>
@@ -2384,7 +2516,7 @@
             <div class="note-card" style="cursor:default;margin-bottom:16px;">
               <div class="note-card-header">
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span style="font-size:20px;">🛡</span>
+                  <span style="display:inline-flex;color:var(--primary-color);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
                   <div>
                     <div class="note-title">私有化存储与网络通道</div>
                     <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">飞牛 fnOS 本地落盘目录、Cloudflare 专属命名隧道与域名解析状态</div>
@@ -2475,7 +2607,7 @@
             <!-- 底部保存按钮条 -->
             <div style="display:flex;justify-content:flex-end;gap:12px;padding-bottom:16px;">
               <button class="btn btn-secondary" onclick="resetSettings()">恢复默认</button>
-              <button class="btn btn-primary" onclick="saveAllSettings()">💾 保存所有配置并立即生效</button>
+              <button class="btn btn-primary" onclick="saveAllSettings()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> 保存所有配置并立即生效</button>
             </div>
 
             <!-- 设备信任管理：显示当前信任状态 + 退出信任 -->
@@ -2577,9 +2709,9 @@
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn btn-secondary" style="height:34px;padding:0 12px;font-size:12px;" id="modalToggleEditBtn" onclick="toggleModalEditMode()">
-            ✏️ 编辑
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> 编辑
           </button>
-          <button class="btn-pill" style="height:34px;width:34px;padding:0;display:grid;place-items:center;font-size:16px;" onclick="closeNoteModalDirect()">✕</button>
+          <button class="btn-pill" style="height:34px;width:34px;padding:0;display:grid;place-items:center;font-size:16px;" onclick="closeNoteModalDirect()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
       </div>
 
@@ -2608,11 +2740,11 @@
       <!-- 模态底部 -->
       <div class="modal-footer">
         <div>
-          <button class="btn-pill" style="color:var(--danger-color);height:34px;" onclick="deleteCurrentModalRecord()">🗑 删除此项</button>
+          <button class="btn-pill" style="color:var(--danger-color);height:34px;" onclick="deleteCurrentModalRecord()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 删除此项</button>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn btn-secondary" style="height:36px;" onclick="closeNoteModalDirect()">关闭</button>
-          <button class="btn btn-primary hidden" id="modalSaveBtn" style="height:36px;" onclick="saveModalEditChanges()">💾 保存修改</button>
+          <button class="btn btn-primary hidden" id="modalSaveBtn" style="height:36px;" onclick="saveModalEditChanges()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> 保存修改</button>
         </div>
       </div>
 
@@ -2628,10 +2760,10 @@
     <div class="sheet-modal" onclick="event.stopPropagation()">
       <div style="font-size:12.5px;color:var(--text-muted);text-align:center;margin-bottom:14px;">选择照片来源</div>
       <button class="btn btn-secondary" style="width:100%;height:46px;margin-bottom:8px;" onclick="triggerDirectCamera()">
-        <span>📸</span><span>直接拍照 (调起手机相机)</span>
+        <span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span>直接拍照 (调起手机相机)</span>
       </button>
       <button class="btn btn-secondary" style="width:100%;height:46px;margin-bottom:8px;" onclick="triggerDirectAlbum()">
-        <span>🖼</span><span>从手机相册选择</span>
+        <span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span><span>从手机相册选择</span>
       </button>
       <button class="btn btn-secondary" style="width:100%;height:42px;background:var(--bg-secondary);" onclick="closePhotoPicker()">取消</button>
     </div>
@@ -2728,10 +2860,10 @@
       const input = document.getElementById(inputId);
       if (input.type === 'password') {
         input.type = 'text';
-        btn.innerText = '🔒';
+        btn.innerText = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
       } else {
         input.type = 'password';
-        btn.innerText = '👁';
+        btn.innerText = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
       }
     }
 
@@ -2762,6 +2894,32 @@
       document.body.setAttribute('data-font', font);
       document.documentElement.setAttribute('data-size', size);
       document.body.setAttribute('data-size', size);
+    }
+
+    /* 读取本机保存的外观偏好并应用（缺失该函数曾导致 initApp 中断、手机端空白） */
+    function loadSavedAppearance() {
+      try {
+        var t = localStorage.getItem('xiaoya_theme');
+        var f = localStorage.getItem('xiaoya_font');
+        var sz = localStorage.getItem('xiaoya_size');
+        var cur = document.documentElement;
+        applyDomAppearance(
+          t || cur.getAttribute('data-theme') || 'warm',
+          f || cur.getAttribute('data-font') || 'heiti',
+          sz || cur.getAttribute('data-size') || 'normal'
+        );
+      } catch (e) { console.warn('loadSavedAppearance:', e); }
+    }
+
+    /* 拉取系统配置存入全局（历史上该函数被调用却从未定义，曾致 initApp 中断） */
+    var __systemConfig = null;
+    function loadSystemConfig() {
+      try {
+        return fetch('/api/config', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) { __systemConfig = d; if (typeof applySystemConfig === 'function') applySystemConfig(d); return d; })
+          .catch(function (e) { console.warn('loadSystemConfig:', e); return null; });
+      } catch (e) { console.warn('loadSystemConfig:', e); return null; }
     }
 
     /* 视图导航 */
@@ -2822,13 +2980,13 @@
       if (!token) { el.textContent = '当前未登录。'; return; }
       const expiry = localStorage.getItem('xiaoya_token_expiry');
       if (!expiry) {
-        el.textContent = '✅ 本设备已永久信任，无需重复输入令牌。';
+        el.textContent = '本设备已永久信任，无需重复输入令牌。';
       } else if (expiry === 'session') {
         el.textContent = '当前为「本次会话」信任，关闭浏览器后需重新登录。';
       } else {
         const days = (Number(expiry) - Date.now()) / 86400000;
         el.textContent = days > 0
-          ? '✅ 本设备已信任，约 ' + (days >= 1 ? Math.floor(days) + ' 天' : Math.floor(days * 24) + ' 小时') + '后过期。'
+          ? '本设备已信任，约 ' + (days >= 1 ? Math.floor(days) + ' 天' : Math.floor(days * 24) + ' 小时') + '后过期。'
           : '信任已过期，下次访问需重新登录。';
       }
     }
@@ -2844,14 +3002,14 @@
       const box = document.getElementById('briefingContent');
       if (!box) return;
       box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:8px 0;">正在加载今日日报...</div>';
-      // 8秒超时：手机网络抖动时自动中止，走 catch 重试
+      // 20秒超时：后端briefing含实时新闻抓取较慢(~12s)，8s会误杀导致永远加载失败
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const timer = setTimeout(() => ctrl.abort(), 20000);
       fetch('/api/briefing', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') }, signal: ctrl.signal })
         .then(r => r.json())
         .then(d => {
           clearTimeout(timer);
-          if (!d.ok) { box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">日报获取失败，请稍后刷新</div>'; return; }
+          if (!d.ok) { box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">日报获取失败，请稍后刷新</div>'; return; }
           box.innerHTML = renderBriefing(d);
           const up = document.getElementById('briefingUpdateTime');
           if (up) up.innerText = d.updated_at ? ('更新于 ' + d.updated_at) : '';
@@ -2862,7 +3020,7 @@
           clearTimeout(timer);
           // 网络抖动自动重试（最多2次），避免一次抖动就失败
           if (retry > 0) { setTimeout(() => loadBriefing(retry - 1), 1200); return; }
-          box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">日报获取失败，请检查网络后刷新</div>';
+          box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">日报获取失败，请检查网络后刷新</div>';
         });
     }
 
@@ -2906,7 +3064,9 @@
         html += '<div style="display:flex;align-items:baseline;gap:8px;font-size:13px;color:var(--text-secondary);">';
         html += '<span style="font-size:17px;font-weight:700;color:var(--text-primary);">' + w.temp + '°C</span>';
         html += '<span>' + (w.desc || '') + '</span>';
-        html += '<span style="color:var(--text-muted);font-size:12px;">湿度' + w.humidity + '%</span>';
+        if (w.humidity !== null && w.humidity !== undefined && w.humidity !== '') {
+          html += '<span style="color:var(--text-muted);font-size:12px;">湿度' + w.humidity + '%</span>';
+        }
         html += '</div>';
       } else {
         html += '<div style="font-size:12px;color:var(--text-muted);">天气获取失败</div>';
@@ -3059,7 +3219,7 @@
       list.unshift(newItem);
       saveLocalReminders(list);
 
-      toast('✅ 已加入待办日程');
+      toast('已加入待办日程');
       textInput.value = '';
       dueInput.value = '';
       loadRemindersList();
@@ -3118,7 +3278,7 @@
       let html = '';
       list.forEach(item => {
         const isDone = !!item.done;
-        const dueStr = item.due_time ? ('⏰ ' + item.due_time.replace('T', ' ')) : '📌 待办事项';
+        const dueStr = item.due_time ? ('<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ' + item.due_time.replace('T', ' ')) : '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg> 待办事项';
         html += `
           <div class="note-card" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;opacity:${isDone ? '0.5' : '1'};">
             <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;" onclick="toggleReminderDone('${item.id}')">
@@ -3155,7 +3315,7 @@
 
       let html = '';
       unDone.slice(0, 4).forEach(item => {
-        const dueStr = item.due_time ? ('⏰ ' + item.due_time.replace('T', ' ')) : '📌 待办';
+        const dueStr = item.due_time ? ('<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ' + item.due_time.replace('T', ' ')) : '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg> 待办';
         html += `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--border-color);">
             <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer;" onclick="toggleReminderDone('${item.id}')">
@@ -3167,6 +3327,55 @@
         `;
       });
       box.innerHTML = html;
+      renderTodayExecProgress();
+    }
+
+    // 今日执行进度：已完成/总数/执行率，勾选待办实时刷新
+    function renderTodayExecProgress() {
+      const bar = document.getElementById('todayExecBar');
+      const fill = document.getElementById('todayExecFill');
+      const pctEl = document.getElementById('todayExecPct');
+      if (!bar || !fill || !pctEl) return;
+      const all = getLocalReminders();
+      if (!all.length) { bar.style.display = 'none'; pctEl.innerText = ''; return; }
+      const done = all.filter(r => r.done).length;
+      const pct = Math.round((done / all.length) * 100);
+      bar.style.display = 'block';
+      fill.style.width = pct + '%';
+      pctEl.innerText = `已完成 ${done}/${all.length} · ${pct}%`;
+    }
+
+    // 第一期：高密度仪表盘 KPI 指标加载
+    function authHeaders() {
+      return { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') };
+    }
+    async function loadDashboardKpis() {
+      const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+      // 今日待办：本地未完成提醒
+      try {
+        const undone = getLocalReminders().filter(r => !r.done).length;
+        setNum('kpiTodo', undone);
+      } catch (e) { setNum('kpiTodo', 0); }
+      // 并行拉：项目 / 记录(灵感) / 账户
+      const j = (u) => fetch(u, { headers: authHeaders() }).then(r => r.json()).catch(() => null);
+      const [proj, rec, acc] = await Promise.all([
+        j('/api/projects'), j('/api/recent'), j('/api/accounts')
+      ]);
+      // 进行项目
+      let projN = 0;
+      if (proj && proj.ok && Array.isArray(proj.projects)) projN = proj.projects.length;
+      setNum('kpiProj', projN);
+      // 灵感收集：records 里路由为“随想”的数量（total 兜底）
+      let sparkN = 0;
+      if (rec && rec.ok && Array.isArray(rec.records)) {
+        sparkN = rec.records.filter(r => (r.route === '随想')).length;
+        if (!sparkN) sparkN = rec.records.length;
+      }
+      setNum('kpiSpark', sparkN);
+      // 账户记账：账户分类数
+      let accN = 0;
+      if (acc && acc.ok && Array.isArray(acc.categories)) accN = acc.categories.length;
+      setNum('kpiMoney', accN);
     }
 
     /* 客户端自适应极速轻量压缩：针对飞牛 NAS 功耗及 Cloudflare 隧道低带宽优化 */
@@ -3373,7 +3582,7 @@
         });
         const fin = await finishResp.json();
         if (!fin.ok) throw new Error(fin.error || '注册失败');
-        toast('✅ 人脸/指纹登录已开启');
+        toast('人脸/指纹登录已开启');
         updatePasskeySettings();
       } catch (e) {
         toast('注册失败：' + ((e.name === 'NotAllowedError') ? '已取消' : (e.message || '未知错误')));
@@ -3395,7 +3604,7 @@
         const d = await resp.json();
         const keys = (d.passkeys || []).filter(k => k.rp_id === location.hostname);
         if (keys.length) {
-          statusEl.textContent = '✅ 本机已开启人脸/指纹登录（' + keys.length + ' 个凭据）';
+          statusEl.textContent = '本机已开启人脸/指纹登录（' + keys.length + ' 个凭据）';
           actionEl.innerHTML = '<button class="btn btn-secondary" onclick="registerPasskey()">重新注册</button> <button class="btn btn-secondary" onclick="deleteAllPasskeys()" style="margin-left:8px;">删除全部</button>';
         } else {
           statusEl.textContent = '未开启。注册后本机可用人脸/指纹直接登录，无需输令牌。';
@@ -3497,7 +3706,7 @@
         const count = selectedFilesMap[activeTarget].length;
         const el = document.getElementById(activeTarget + 'FileName');
         if (el) {
-          el.innerText = count === 1 ? ('📷 已选照片: ' + files[0].name) : (`📷 已选 ${count} 张相册照片 (支持批量上传)`);
+          el.innerText = count === 1 ? ('<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 已选照片: ' + files[0].name) : (`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 已选 ${count} 张相册照片 (支持批量上传)`);
         }
         toast(`已添加 ${files.length} 张照片 (共 ${count} 张)`);
       }
@@ -3513,7 +3722,7 @@
         const count = selectedFilesMap[target].length;
         const el = document.getElementById(labelId);
         if (el) {
-          el.innerText = count === 1 ? ('📁 已选文件: ' + files[0].name) : (`📁 已选 ${count} 个附件`);
+          el.innerText = count === 1 ? ('<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> 已选文件: ' + files[0].name) : (`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> 已选 ${count} 个附件`);
         }
         toast(`已添加 ${files.length} 个附件 (共 ${count} 个)`);
       }
@@ -3573,7 +3782,7 @@
           recordedAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
           selectedFilesMap[target] = recordedAudioBlob;
           const el = document.getElementById(target + 'FileName');
-          if (el) el.innerText = '🎙 语音录音就绪 (' + Math.round(recordedAudioBlob.size / 1024) + ' KB)';
+          if (el) el.innerText = ' (' + Math.round(recordedAudioBlob.size / 1024) + ' KB)';
           toast('录音已完成，原件安全就绪');
         };
 
@@ -3587,7 +3796,7 @@
         // 录音笔激活状态
         if (deckEl) deckEl.classList.add('pressing');
         const hintEl = document.getElementById(target + 'RecordHint');
-        if (hintEl) hintEl.innerText = '🔴 正在对着录音笔录音... 松开结束';
+        if (hintEl) hintEl.innerText = '正在对着录音笔录音… 松开结束';
 
         // 屏幕中央 HUD
         const hud = document.getElementById('wechatVoiceHud');
@@ -3667,7 +3876,7 @@
         }, 2, 25000);
         const d = await res.json();
         if (d.ok) {
-          toast('🎉 已沉淀为一条 Memo！');
+          toast('已沉淀为一条 Memo');
           document.getElementById('ideaInput').value = '';
           document.getElementById('ideasFileName').innerText = '';
           document.getElementById('ideasRecordHint').innerText = '按住口述随想 · 松开完成录制';
@@ -3747,7 +3956,7 @@
 
       if (!isModalEditMode) {
         // 查看模式 (Note View)
-        editBtn.innerText = '✏️ 编辑';
+        editBtn.innerText = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> 编辑';
         saveBtn.classList.add('hidden');
         viewArea.classList.remove('hidden');
         editArea.classList.add('hidden');
@@ -3755,8 +3964,8 @@
 
         const timeStr = r.received_at ? r.received_at.replace('T', ' ').substring(0, 19) : '-';
         document.getElementById('modalMetaBar').innerHTML = `
-          <span>📅 创建: ${timeStr}</span>
-          <span>📂 归属: <b>${r.route || '随想'}</b></span>
+          <span><span style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span> 创建: ${timeStr}</span>
+          <span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> 归属: <b>${r.route || '随想'}</b></span>
         `;
 
         let content = r.original_text || '(多媒体原件存档)';
@@ -3780,8 +3989,8 @@
 
         const dualViewHtml = `
           <div class="view-switch-tabs">
-            <button id="btnViewPolished" class="view-switch-btn ${currentDetailViewTab === 'polished' ? 'active' : ''}" onclick="switchDetailViewTab('polished')">✨ AI 结构化精简</button>
-            <button id="btnViewRaw" class="view-switch-btn ${currentDetailViewTab === 'raw' ? 'active' : ''}" onclick="switchDetailViewTab('raw')">📄 原始完整记录</button>
+            <button id="btnViewPolished" class="view-switch-btn ${currentDetailViewTab === 'polished' ? 'active' : ''}" onclick="switchDetailViewTab('polished')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg> AI 结构化精简</button>
+            <button id="btnViewRaw" class="view-switch-btn ${currentDetailViewTab === 'raw' ? 'active' : ''}" onclick="switchDetailViewTab('raw')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> 原始完整记录</button>
           </div>
           <div id="modalPolishedBox" class="polished-box ${currentDetailViewTab === 'polished' ? '' : 'hidden'}">${polishedText}</div>
           <div id="modalRawBox" class="${currentDetailViewTab === 'raw' ? '' : 'hidden'}">${highlighted}</div>
@@ -3802,13 +4011,13 @@
             const transcriptText = (r.original_text || r.transcription || r.content || '').trim();
             const transcriptHtml = transcriptText ? `
               <div style="margin-top:10px;padding:10px 12px;background:var(--bg-primary);border-radius:6px;border:1px solid var(--border-color);font-size:12.5px;line-height:1.6;color:var(--text-primary);">
-                <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px;">📝 录音转写文本:</div>
+                <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> 录音转写文本:</div>
                 <div>${transcriptText}</div>
               </div>
             ` : '';
             parts.push(`
               <div style="background:var(--bg-tertiary);padding:14px;border-radius:var(--radius-md);border:1px solid var(--border-color);margin-top:12px;">
-                <div style="font-weight:700;font-size:12px;margin-bottom:8px;">🎙 原始语音录音 (${audioFiles.length} 条):</div>
+                <div style="font-weight:700;font-size:12px;margin-bottom:8px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 原始语音录音 (${audioFiles.length} 条):</div>
                 ${audioFiles.map(af => `
                   <audio controls src="/api/files/${af.path}" style="width:100%;height:36px;margin-bottom:6px;"></audio>
                   <div style="margin-bottom:8px;font-size:11px;color:var(--text-muted);display:flex;justify-content:space-between;">
@@ -3824,7 +4033,7 @@
           if (imgFiles.length > 0) {
             parts.push(`
               <div style="background:var(--bg-tertiary);padding:14px;border-radius:var(--radius-md);border:1px solid var(--border-color);margin-top:12px;">
-                <div style="font-weight:700;font-size:12px;margin-bottom:8px;">📷 原始照片/单据凭证 (${imgFiles.length} 张):</div>
+                <div style="font-weight:700;font-size:12px;margin-bottom:8px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 原始照片/单据凭证 (${imgFiles.length} 张):</div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(110px, 1fr));gap:8px;">
                   ${imgFiles.map(im => `
                     <div style="border-radius:6px;overflow:hidden;border:1px solid var(--border-color);position:relative;background:#000;">
@@ -3844,7 +4053,7 @@
           if (otherFiles.length > 0) {
             parts.push(`
               <div style="background:var(--bg-tertiary);padding:14px;border-radius:var(--radius-md);border:1px solid var(--border-color);margin-top:12px;">
-                <div style="font-weight:700;font-size:12px;margin-bottom:8px;">📎 其它附件 (${otherFiles.length} 个):</div>
+                <div style="font-weight:700;font-size:12px;margin-bottom:8px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> 其它附件 (${otherFiles.length} 个):</div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
                   ${otherFiles.map(of => `<a href="/api/files/${of.path}" target="_blank" class="btn-pill">下载: ${of.name || of.path}</a>`).join('')}
                 </div>
@@ -3858,7 +4067,7 @@
 
       } else {
         // 编辑模式 (Note Edit)
-        editBtn.innerText = '👁 预览';
+        editBtn.innerText = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> 预览';
         saveBtn.classList.remove('hidden');
         viewArea.classList.add('hidden');
         editArea.classList.remove('hidden');
@@ -3883,7 +4092,7 @@
         });
         const d = await res.json();
         if (d.ok) {
-          toast('✅ 更改已成功保存生效！');
+          toast('更改已成功保存生效！');
           activeModalRecord.route = newRoute;
           activeModalRecord.original_text = newText;
           cachedRecordsMap[activeModalRecord.id] = activeModalRecord;
@@ -3944,13 +4153,13 @@
         const hasAudio = fileNames.some(f => /\.(webm|mp3|wav)$/i.test(f));
         const imgCount = fileNames.filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f)).length;
         if (hasAudio) {
-          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;">🎙 语音</span>`;
+          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 语音</span>`;
         } else if (imgCount > 1) {
-          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;">📷 ${imgCount}图</span>`;
+          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> ${imgCount}图</span>`;
         } else if (imgCount === 1) {
-          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;">📷 照片</span>`;
+          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 照片</span>`;
         } else {
-          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;">📎 附件</span>`;
+          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> 附件</span>`;
         }
       }
 
@@ -3969,7 +4178,7 @@
             <div class="note-preview">${highlighted}</div>
           </div>
           <div class="note-footer">
-            <span class="note-time">🕒 ${timeStr} ${fileBadge}</span>
+            <span class="note-time"><span style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${timeStr}</span> ${fileBadge}</span>
             <div style="font-size:11px;color:var(--text-muted);">${metaInfo || '点击查看/编辑'}</div>
           </div>
         </div>
@@ -3992,6 +4201,84 @@
         }
       } catch(e) {}
     }
+    /* 项目进度：拉取并渲染进度条，点击可改 */
+    let projectProgress = {};
+    async function loadProjectProgress() {
+      try {
+        const res = await fetch('/api/projects', { headers: authHeaders() });
+        const d = await res.json();
+        if (d.ok && d.progress) { projectProgress = d.progress; renderHomeProjects(); renderDashProjectProgress(); }
+      } catch(e) {}
+    }
+    async function setProjectProgress(name) {
+      const cur = projectProgress[name] || 0;
+      const input = prompt(`设置「${name}」进度 (0-100)：`, cur);
+      if (input === null) return;
+      const pct = Math.max(0, Math.min(100, parseInt(input, 10) || 0));
+      try {
+        const res = await fetch('/api/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ action: 'progress', name: name, progress: pct })
+        });
+        const d = await res.json();
+        if (d.ok && d.progress) { projectProgress = d.progress; renderHomeProjects(); renderDashProjectProgress(); toast('进度已更新'); }
+        else toast('更新失败');
+      } catch(e) { toast('网络异常'); }
+    }
+    /* AI 周复盘 */
+    async function loadReview() {
+      const box = document.getElementById('reviewContent');
+      if (!box) return;
+      box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">正在生成本周复盘...</div>';
+      // 收集本周已完成待办（本地 localStorage）
+      let done = [];
+      try {
+        done = getLocalReminders().filter(r => r.done).map(r => r.content).filter(Boolean);
+      } catch (e) {}
+      try {
+        const res = await fetch('/api/review', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ done_tasks: done })
+        });
+        const d = await res.json();
+        if (d.ok && d.review) {
+          box.innerText = d.review;
+          const tag = document.getElementById('reviewModelTag');
+          if (tag) tag.innerText = d.model === 'local-stats' ? '· 统计版' : '· AI';
+        } else {
+          box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">复盘生成失败：' + (d.error || '未知错误') + '</div>';
+        }
+      } catch (e) {
+        box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">网络异常，请重试</div>';
+      }
+    }
+
+    /* 首页项目进度概览 */
+    function renderDashProjectProgress() {
+      const box = document.getElementById('dashProjProgressList');
+      if (!box) return;
+      if (!projectList || projectList.length === 0) {
+        box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:6px 0;">暂无项目，去「项目」页新建</div>';
+        return;
+      }
+      box.innerHTML = projectList.map(name => {
+        const pct = projectProgress[name] || 0;
+        const color = pct >= 100 ? '#30a46c' : '#e8833a';
+        return `
+          <div style="cursor:pointer;" onclick="setProjectProgress('${name}')" title="点击调整进度">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+              <span style="font-size:12.5px;font-weight:600;color:var(--text-primary);">${name}</span>
+              <span style="font-size:11px;font-weight:700;color:${color};">${pct}%</span>
+            </div>
+            <div style="height:7px;background:var(--bg-tertiary);border-radius:4px;overflow:hidden;">
+              <div style="height:100%;width:${pct}%;background:${color};border-radius:4px;transition:width .4s ease;"></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
     function renderHomeProjects() {
       const c = document.getElementById('homeProjectContainer');
       if (!c) return;
@@ -3999,20 +4286,31 @@
         c.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">暂未创建项目，点击右上角「+ 新增项目」开始使用</div>';
         return;
       }
-      c.innerHTML = projectList.map((name, idx) => `
-        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-md);padding:14px;margin-bottom:8px;">
-          <div style="flex:1;cursor:pointer;" onclick="selectAndEnterProject('${name}')">
-            <div style="font-weight:700;font-size:14px;color:var(--text-primary);">🏢 ${name}</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">点击进入专属档案与现场录入</div>
+      c.innerHTML = projectList.map((name, idx) => {
+        const pct = projectProgress[name] || 0;
+        const barColor = pct >= 100 ? '#30a46c' : '#e8833a';
+        return `
+        <div style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-md);padding:14px;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="flex:1;cursor:pointer;" onclick="selectAndEnterProject('${name}')">
+              <div style="font-weight:700;font-size:14px;color:var(--text-primary);"><span style="display:inline-flex;align-items:center;gap:4px;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg> ${name}</span></div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">点击进入专属档案与现场录入</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              ${idx > 0 ? `<button class="btn-pill" onclick="moveProjectOrder(${idx}, -1)">▲</button>` : ''}
+              ${idx < projectList.length - 1 ? `<button class="btn-pill" onclick="moveProjectOrder(${idx}, 1)">▼</button>` : ''}
+              <button class="btn-pill" onclick="promptEditProject('${name}')">重命名</button>
+              <button class="btn-pill" style="color:var(--danger-color);" onclick="deleteProjectAction('${name}')">删除</button>
+            </div>
           </div>
-          <div style="display:flex;gap:6px;">
-            ${idx > 0 ? `<button class="btn-pill" onclick="moveProjectOrder(${idx}, -1)">▲</button>` : ''}
-            ${idx < projectList.length - 1 ? `<button class="btn-pill" onclick="moveProjectOrder(${idx}, 1)">▼</button>` : ''}
-            <button class="btn-pill" onclick="promptEditProject('${name}')">重命名</button>
-            <button class="btn-pill" style="color:var(--danger-color);" onclick="deleteProjectAction('${name}')">删除</button>
+          <div onclick="setProjectProgress('${name}')" title="点击修改进度" style="display:flex;align-items:center;gap:10px;margin-top:10px;cursor:pointer;">
+            <div style="flex:1;height:7px;background:var(--bg-tertiary);border-radius:4px;overflow:hidden;">
+              <div style="height:100%;width:${pct}%;background:${barColor};border-radius:4px;transition:width .4s ease;"></div>
+            </div>
+            <span style="font-size:11px;font-weight:700;color:${barColor};min-width:38px;text-align:right;">${pct}%</span>
           </div>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
     }
     function selectAndEnterProject(name) {
       currentSelectedProject = name;
@@ -4029,7 +4327,7 @@
         updateProjectUI();
         return;
       }
-      sel.innerHTML = projectList.map(p => `<option value="${p}" ${p === currentSelectedProject ? 'selected' : ''}>🏢 项目：${p}</option>`).join('');
+      sel.innerHTML = projectList.map(p => `<option value="${p}" ${p === currentSelectedProject ? 'selected' : ''} >项目：${p}</option>`).join('');
       updateProjectUI();
     }
     function onProjectChanged() {
@@ -4093,7 +4391,7 @@
         });
         const data = await res.json();
         if (data.ok) {
-          toast('✅ 已创建新项目: ' + name);
+          toast('已创建新项目: ' + name);
           currentSelectedProject = name;
           await loadProjects();
         }
@@ -4110,7 +4408,7 @@
         });
         const data = await res.json();
         if (data.ok) {
-          toast('✅ 项目已更名');
+          toast('项目已更名');
           if (currentSelectedProject === oldName) currentSelectedProject = newName.trim();
           await loadProjects();
         }
@@ -4169,7 +4467,7 @@
     function renderAccountCategorySelector() {
       const sel = document.getElementById('accountCategorySelector');
       if (!sel) return;
-      sel.innerHTML = accountCategoryList.map(c => `<option value="${c}">📑 分类：${c}</option>`).join('');
+      sel.innerHTML = accountCategoryList.map(c => `<option value="${c}"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> 分类：${c}</option>`).join('');
     }
     function toggleAccountManager() {
       const p = document.getElementById('accountManagerPanel');
@@ -4203,7 +4501,7 @@
         });
         const data = await res.json();
         if (data.ok) {
-          toast('✅ 已增加类目: ' + val);
+          toast('已增加类目: ' + val);
           input.value = '';
           await loadAccountCategories();
         }
@@ -4220,7 +4518,7 @@
         });
         const data = await res.json();
         if (data.ok) {
-          toast('✅ 类目已修改');
+          toast('类目已修改');
           await loadAccountCategories();
         }
       } catch(e) {}
@@ -4577,7 +4875,7 @@
       mSel.appendChild(opt);
       input.value = '';
       markSettingDirty();
-      toast('✅ 已加入模型列表: ' + val);
+      toast('已加入模型列表: ' + val);
     }
 
     /* 设置持久化 */
@@ -4789,7 +5087,7 @@
         const transcriptText = content ? content : (r.transcription || '');
         const autoTextHtml = transcriptText ? `
           <div style="margin-top:8px;padding:8px 10px;background:var(--bg-primary);border-radius:6px;border:1px solid var(--border-color);font-size:12px;line-height:1.5;color:var(--text-primary);">
-            <div style="font-size:10.5px;color:var(--text-muted);margin-bottom:3px;font-weight:600;">📝 录音转写文本:</div>
+            <div style="font-size:10.5px;color:var(--text-muted);margin-bottom:3px;font-weight:600;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> 录音转写文本:</div>
             <div>${transcriptText}</div>
           </div>
         ` : '';
@@ -4797,7 +5095,7 @@
         mediaPreview = `
           <div style="margin:10px 0;background:var(--bg-tertiary);border-radius:var(--radius-md);padding:8px 10px;border:1px solid var(--border-color);">
             <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;display:flex;justify-content:space-between;">
-              <span>🎙 录音原件</span>
+              <span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 录音原件</span>
               <a href="/api/files/${r.raw_file}" download target="_blank" style="color:var(--primary-color);font-weight:600;text-decoration:none;">下载</a>
             </div>
             <audio controls src="/api/files/${r.raw_file}" style="width:100%;height:32px;"></audio>
@@ -4837,11 +5135,11 @@
           </div>
 
           <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border-color);display:flex;align-items:center;justify-content:space-between;gap:6px;" onclick="event.stopPropagation()">
-            <span style="font-size:11px;color:var(--text-muted);">🕒 ${timeStr}</span>
+            <span style="font-size:11px;color:var(--text-muted);"><span style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${timeStr}</span></span>
             <div style="display:flex;gap:4px;">
-              <button class="btn-pill" style="height:26px;padding:0 8px;font-size:11px;" onclick="copySingleRecordContent('${r.id}')">📋 复制</button>
-              <button class="btn-pill" style="height:26px;padding:0 8px;font-size:11px;color:var(--primary-color);" onclick="openNoteDetailModal('${r.id}', true)">✏️ 编辑</button>
-              <button class="btn-pill" style="height:26px;padding:0 6px;font-size:11px;color:var(--danger-color);" onclick="quickDeleteRecord('${r.id}')">✕</button>
+              <button class="btn-pill" style="height:26px;padding:0 8px;font-size:11px;" onclick="copySingleRecordContent('${r.id}')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 复制</button>
+              <button class="btn-pill" style="height:26px;padding:0 8px;font-size:11px;color:var(--primary-color);" onclick="openNoteDetailModal('${r.id}', true)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> 编辑</button>
+              <button class="btn-pill" style="height:26px;padding:0 6px;font-size:11px;color:var(--danger-color);" onclick="quickDeleteRecord('${r.id}')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
           </div>
         </div>
@@ -4857,7 +5155,7 @@
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(textToCopy).then(() => {
-          toast('✅ 文本已复制到剪贴板');
+          toast('文本已复制到剪贴板');
         }).catch(() => {
           fallbackCopyText(textToCopy);
         });
@@ -4873,7 +5171,7 @@
       ta.select();
       try {
         document.execCommand('copy');
-        toast('✅ 文本已复制');
+        toast('文本已复制');
       } catch (e) {
         toast('复制失败，请手动长按复制');
       }
@@ -4937,9 +5235,11 @@
       initAssetViewMode();
       loadDashboardAssetFlow();
       loadDashboardReminders();
+      loadDashboardKpis();
       updateLiveGreeting();
       loadSavedAppearance();
       loadProjects();
+      loadProjectProgress();
       loadAccountCategories();
       loadSystemConfig();
       initWechatVoiceBars();
