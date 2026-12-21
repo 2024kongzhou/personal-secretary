@@ -2071,6 +2071,34 @@
 
           <!-- 1. 工作台首页 -->
           <div id="section-dash">
+            <!-- ① 今日日报聚合大卡（提醒清单+天气+行情+要闻）；问候语已去掉，日期在顶部品牌栏 -->
+            <div class="note-card" id="dailyBriefingCard" style="cursor:default;margin-bottom:12px;border-left:4px solid #e8833a;">
+              <div class="note-card-header" style="margin-bottom:10px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-warm)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                  <div class="note-title" style="font-size:15px;">今日日报</div>
+                  <span style="font-size:11px;color:var(--text-muted);" id="briefingUpdateTime"></span>
+                </div>
+                <button class="btn-pill" onclick="loadBriefing()" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> 刷新</button>
+              </div>
+              <!-- 提醒清单（在日报卡内，概念图布局） -->
+              <div class="brief-reminders">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                  <div class="br-title" style="margin-bottom:0;">今日提醒</div>
+                  <div id="todayExecPct" style="font-size:11px;font-weight:700;color:var(--primary-color);"></div>
+                </div>
+                <div id="todayExecBar" style="height:6px;background:var(--bg-tertiary);border-radius:3px;overflow:hidden;margin-bottom:10px;display:none;">
+                  <div id="todayExecFill" style="height:100%;background:linear-gradient(90deg,#e8833a,#d9662a);border-radius:3px;width:0%;transition:width .4s ease;"></div>
+                </div>
+                <div id="dashTodayReminders" style="display:flex;flex-direction:column;gap:6px;">
+                  <div style="color:var(--text-muted);font-size:12px;padding:4px 0;">正在加载待办事项...</div>
+                </div>
+              </div>
+              <div id="briefingContent">
+                <div style="color:var(--text-muted);font-size:12px;padding:8px 0;">正在加载今日日报...</div>
+              </div>
+            </div>
+
             <!-- KPI 指标行（高密度仪表盘） -->
             <div class="dash-kpi-row" id="dashKpiRow">
               <div class="kpi-tile" onclick="switchNav('remind')">
@@ -2150,34 +2178,6 @@
               </div>
               <div id="dashProjProgressList" style="display:flex;flex-direction:column;gap:10px;">
                 <div style="color:var(--text-muted);font-size:12px;">正在加载项目...</div>
-              </div>
-            </div>
-
-            <!-- ① 今日日报聚合大卡（提醒清单+天气+行情+要闻）；问候语已去掉，日期在顶部品牌栏 -->
-            <div class="note-card" id="dailyBriefingCard" style="cursor:default;margin-bottom:12px;border-left:4px solid #e8833a;">
-              <div class="note-card-header" style="margin-bottom:10px;">
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-warm)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-                  <div class="note-title" style="font-size:15px;">今日日报</div>
-                  <span style="font-size:11px;color:var(--text-muted);" id="briefingUpdateTime"></span>
-                </div>
-                <button class="btn-pill" onclick="loadBriefing()" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> 刷新</button>
-              </div>
-              <!-- 提醒清单（在日报卡内，概念图布局） -->
-              <div class="brief-reminders">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                  <div class="br-title" style="margin-bottom:0;">今日提醒</div>
-                  <div id="todayExecPct" style="font-size:11px;font-weight:700;color:var(--primary-color);"></div>
-                </div>
-                <div id="todayExecBar" style="height:6px;background:var(--bg-tertiary);border-radius:3px;overflow:hidden;margin-bottom:10px;display:none;">
-                  <div id="todayExecFill" style="height:100%;background:linear-gradient(90deg,#e8833a,#d9662a);border-radius:3px;width:0%;transition:width .4s ease;"></div>
-                </div>
-                <div id="dashTodayReminders" style="display:flex;flex-direction:column;gap:6px;">
-                  <div style="color:var(--text-muted);font-size:12px;padding:4px 0;">正在加载待办事项...</div>
-                </div>
-              </div>
-              <div id="briefingContent">
-                <div style="color:var(--text-muted);font-size:12px;padding:8px 0;">正在加载今日日报...</div>
               </div>
             </div>
 

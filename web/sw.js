@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.2.2-wb';
+const CACHE_NAME = 'xiaoya-v2.3.0-briefingtop-wb';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
