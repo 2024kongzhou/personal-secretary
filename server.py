@@ -555,7 +555,7 @@ DEFAULT_CONFIG = {
     "ai": {
         "url": "https://token.sensenova.cn/v1",
         "key": os.environ.get("AI_API_KEY", ""),
-        "model": "SenseChat-5",
+        "model": "sensenova-6.8-flash-lite",
         "enabled": True
     },
     "webdav": {
