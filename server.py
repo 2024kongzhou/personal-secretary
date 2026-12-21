@@ -1070,6 +1070,18 @@ class Handler(BaseHTTPRequestHandler):
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
+            if path == "/api/nas-health":
+                """NAS 健康巡检数据（由 nas-health.service 每 5 分钟生成）"""
+                try:
+                    hp = DATA_DIR / "nas-health.json"
+                    if hp.is_file():
+                        import json as _json
+                        payload = _json.loads(hp.read_text(encoding="utf-8"))
+                        return self.send_json(200, {"ok": True, "health": payload})
+                    return self.send_json(200, {"ok": False, "error": "尚无巡检数据"})
+                except Exception as e:
+                    return self.send_json(200, {"ok": False, "error": str(e)})
+
             if path == "/api/passkeys":
                 """已注册的 Passkey 列表（不含敏感公钥）"""
                 keys = wa.list_passkeys()
