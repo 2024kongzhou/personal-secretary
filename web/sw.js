@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.4.3-navsync2';
+const CACHE_NAME = 'xiaoya-v2.4.4-authfix';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

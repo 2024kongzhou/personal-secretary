@@ -3936,8 +3936,27 @@
       if (token && typeof url === 'string' && url.includes('/api/')) {
         options.headers = { ...(options.headers || {}), 'Authorization': 'Bearer ' + token };
       }
-      return _origFetch(url, options);
+      return _origFetch(url, options).then(resp => {
+        // 关键：任何 /api/ 接口返回 401（token失效/过期）→ 立即弹登录框，别让用户误以为是功能坏了
+        if (resp && resp.status === 401 && typeof url === 'string' && url.includes('/api/')) {
+          handleAuthExpired();
+        }
+        return resp;
+      });
     };
+    // token 失效统一处理：清 token + 弹登录框 + 提示
+    let _authExpiredNotified = false;
+    function handleAuthExpired() {
+      if (_authExpiredNotified) return;
+      _authExpiredNotified = true;
+      localStorage.removeItem('xiaoya_token');
+      localStorage.removeItem('xiaoya_token_expiry');
+      const overlay = document.getElementById('loginOverlay');
+      if (overlay) overlay.style.display = 'flex';
+      const err = document.getElementById('loginError');
+      if (err) { err.textContent = '登录已过期，请重新输入访问令牌'; err.style.display = 'block'; }
+      if (typeof toast === 'function') { try { toast('登录已过期，请重新登录'); } catch(e){} }
+    }
     async function safeFetchWithRetry(url, options, maxRetries = 2, timeoutMs = 25000) {
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         const controller = new AbortController();
@@ -5754,13 +5773,26 @@
     // 兜底：无论 initApp 内部是否有函数缺失，都强制切到今日聚焦页（保证 FAB/问候语显示）
     try { switchNav('dash'); } catch (e) { console.warn('switchNav兜底:', e); }
 
-    // 页面加载时检查认证
-    if (checkAuth()) {
+    // 页面加载时检查认证：先做本地检查，再真去服务器验证 token 有效性
+    async function bootAuth() {
+      if (!checkAuth()) {
+        initPasskeyLoginButton();
+        return;
+      }
+      // 本地看着有效，再向服务器确认一次（token 可能已在服务端失效）
+      try {
+        const resp = await fetch('/api/config', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } });
+        if (resp.status === 401) {
+          handleAuthExpired();
+          initPasskeyLoginButton();
+          return;
+        }
+      } catch (e) {
+        // 网络异常时不拦，允许离线进入（避免误判）
+      }
       initApp();
-    } else {
-      // 显示登录框时，检查本机是否已注册 Passkey，是则显示人脸/指纹登录按钮
-      initPasskeyLoginButton();
     }
+    bootAuth();
 
 </script>
 
