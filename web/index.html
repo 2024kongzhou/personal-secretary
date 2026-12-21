@@ -1764,7 +1764,165 @@
       transform: scale(0.96) !important;
     }
 
-  </style>
+  
+      /* ============================================================
+         WB 增强模块 CSS (2026-12-21) — 增量注入，不改动原有样式
+         ============================================================ */
+      /* 1) 命令面板 */
+      .wb-cmd-overlay {
+        position: fixed; inset: 0; z-index: 3000;
+        display: flex; align-items: flex-start; justify-content: center;
+        padding-top: 14vh;
+        background: rgba(0,0,0,0.32);
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        animation: wbFadeIn .16s ease;
+      }
+      .wb-cmd-overlay.hidden, .hidden { display: none !important; }
+      .wb-cmd-panel {
+        width: min(560px, calc(100vw - 32px));
+        max-height: 62vh; overflow: hidden;
+        background: var(--bg-primary, #fff);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg, 18px);
+        box-shadow: var(--card-shadow-lg, 0 24px 60px rgba(0,0,0,.18));
+        display: flex; flex-direction: column;
+        animation: wbPopIn .18s cubic-bezier(.2,.8,.2,1);
+      }
+      .wb-cmd-head {
+        display: flex; align-items: center; gap: 10px;
+        padding: 14px 16px; border-bottom: 1px solid var(--border-color);
+      }
+      .wb-cmd-head svg { width: 18px; height: 18px; color: var(--text-muted); flex: none; }
+      .wb-cmd-input {
+        flex: 1; border: 0; outline: 0; background: transparent;
+        font-size: 15px; color: var(--text-primary);
+        font-family: var(--font-family);
+      }
+      .wb-cmd-esc {
+        font-size: 11px; color: var(--text-muted);
+        border: 1px solid var(--border-color); border-radius: 6px;
+        padding: 2px 7px; background: var(--bg-tertiary);
+      }
+      .wb-cmd-list { overflow-y: auto; padding: 8px; }
+      .wb-cmd-empty { padding: 28px 16px; text-align: center; color: var(--text-muted); font-size: 13px; }
+      .wb-cmd-group { font-size: 11px; color: var(--text-muted); padding: 8px 10px 4px; letter-spacing: .4px; }
+      .wb-cmd-item {
+        display: flex; align-items: center; gap: 12px;
+        padding: 11px 12px; border-radius: 10px; cursor: pointer;
+        color: var(--text-primary); font-size: 13.5px;
+        border: 1px solid transparent;
+      }
+      .wb-cmd-item:hover, .wb-cmd-item.sel { background: var(--primary-light); border-color: var(--border-light); }
+      .wb-cmd-item .wb-ico {
+        width: 32px; height: 32px; border-radius: 9px; flex: none;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--bg-tertiary); color: var(--primary-color);
+      }
+      .wb-cmd-item .wb-ico svg { width: 17px; height: 17px; }
+      .wb-cmd-item .wb-txt { flex: 1; min-width: 0; }
+      .wb-cmd-item .wb-txt b { display: block; font-weight: 600; }
+      .wb-cmd-item .wb-txt small { display: block; color: var(--text-muted); font-size: 11px; margin-top: 1px; }
+      .wb-cmd-item .wb-key { font-size: 11px; color: var(--text-muted); }
+      .wb-cmd-foot {
+        padding: 8px 14px; border-top: 1px solid var(--border-color);
+        font-size: 11px; color: var(--text-muted); display: flex; gap: 16px;
+      }
+
+      /* 2) 工具卡与数据工具 */
+      .wb-tool-card svg { width: 18px; height: 18px; max-width: 18px; max-height: 18px; flex: none; }
+      .wb-tool-card .wb-ico svg { width: 20px; height: 20px; max-width: 20px; max-height: 20px; }
+      .wb-tool-card { cursor: pointer; }
+      .wb-tool-card:active { transform: scale(.99); }
+      .wb-tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      @media (min-width: 769px) { .wb-tool-grid { grid-template-columns: repeat(4, 1fr); } }
+      .wb-tool-btn {
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+        padding: 16px 8px; border-radius: var(--radius-md);
+        border: 1px solid var(--border-color);
+        background: var(--bg-secondary); cursor: pointer;
+        transition: transform .15s ease, border-color .15s ease;
+        text-align: center;
+      }
+      .wb-tool-btn:hover { border-color: var(--primary-color); transform: translateY(-2px); }
+      .wb-tool-btn .wb-ico {
+        width: 40px; height: 40px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--primary-light); color: var(--primary-color);
+      }
+      .wb-tool-btn .wb-ico svg { width: 20px; height: 20px; }
+      .wb-tool-btn b { font-size: 13px; color: var(--text-primary); font-weight: 600; }
+      .wb-tool-btn small { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+      /* 3) KPI 副信息 */
+      .kpi-tile { position: relative; }
+      .kpi-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 3px; }
+
+      /* 4) 骨架屏 */
+      .wb-skeleton {
+        background: linear-gradient(90deg, var(--bg-tertiary) 25%, var(--bg-secondary) 50%, var(--bg-tertiary) 75%);
+        background-size: 200% 100%; animation: wbShimmer 1.3s infinite linear;
+        border-radius: 8px;
+      }
+      .wb-skel-line { height: 12px; margin: 8px 0; }
+
+      /* 5) 空状态 */
+      .wb-empty {
+        display: flex; flex-direction: column; align-items: center;
+        padding: 36px 16px; text-align: center; color: var(--text-muted);
+      }
+      .wb-empty .wb-empty-ico {
+        width: 52px; height: 52px; border-radius: 16px;
+        background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center;
+        margin-bottom: 12px; color: var(--text-muted);
+      }
+      .wb-empty .wb-empty-ico svg { width: 26px; height: 26px; }
+      .wb-empty b { font-size: 14px; color: var(--text-secondary); font-weight: 600; }
+      .wb-empty p { font-size: 12px; margin: 6px 0 14px; }
+
+      /* 6) 内容宽度上限（超宽屏不无限拉伸） */
+      .content-container { max-width: 1080px; margin-left: auto; margin-right: auto; }
+
+      /* 7) 移动端底部导航中心凸起捕获键（5列：首页/记一笔/捕获/待办/我的） */
+      .mobile-bottom-nav { grid-template-columns: repeat(5, 1fr); }
+      .m-nav-center { position: relative; }
+      .m-nav-center .m-fab {
+        position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+        width: 52px; height: 52px; border-radius: 50%;
+        background: var(--primary-color); color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 6px 18px rgba(0,113,227,.36);
+        border: 3px solid var(--bg-primary, #fff);
+        cursor: pointer;
+      }
+      .m-nav-center .m-fab svg { width: 24px; height: 24px; }
+      .m-nav-center > span:not(.m-fab) { margin-top: 26px; display: block; }
+
+      /* 8) Toast 增强 */
+      .wb-toast {
+        position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+        z-index: 3200; background: var(--text-primary); color: var(--bg-primary);
+        padding: 11px 18px; border-radius: 12px; font-size: 13px;
+        box-shadow: var(--card-shadow-lg); animation: wbPopIn .2s ease;
+        max-width: 84vw; text-align: center;
+      }
+
+      /* 9) AI 润色结果面板 */
+      .wb-polish-out {
+        margin-top: 12px; padding: 14px; border-radius: var(--radius-md);
+        background: var(--bg-secondary); border: 1px solid var(--border-color);
+        font-size: 13px; line-height: 1.7; color: var(--text-primary);
+        white-space: pre-wrap;
+      }
+      .wb-polish-out .wb-label { font-size: 11px; color: var(--primary-color); font-weight: 600; }
+
+      @keyframes wbFadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes wbPopIn { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes wbShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        .wb-cmd-overlay, .wb-cmd-panel, .wb-toast { animation: none; }
+      }
+
+</style>
   <link rel="manifest" href="./manifest.json?v=1793520331">
   <meta name="theme-color" content="#0d1527">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=1793520331">
@@ -5278,6 +5436,252 @@
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     });
   }
+
+
+    /* ============================================================
+       WB 增强模块 JS (2026-12-21) — 增量注入
+       命令面板 / 快捷键 / 4个后端API / UI增强
+       ============================================================ */
+    (function(){
+      'use strict';
+      const ICON = {
+        dash:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>',
+        inbox:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+        remind:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+        proj:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+        ideas:'<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>',
+        money:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+        sett:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+        mine:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+        sparkle:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/>',
+        file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+        down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+        layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+        shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+      };
+      const svg = (p, cls) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'+(cls?' class="'+cls+'"':'')+' style="flex:none;" >'+p+'</svg>';
+
+      // ---- 通用请求 ----
+      async function api(path, opts){
+        const token = localStorage.getItem('xiaoya_token')||'';
+        const o = Object.assign({ credentials:'omit', headers:Object.assign({'Authorization':'Bearer '+token}, (opts&&opts.headers)||{}) }, opts||{});
+        if (o.body && typeof o.body === 'object' && !(o.body instanceof Blob)) {
+          o.headers['Content-Type'] = 'application/json';
+          o.body = JSON.stringify(o.body);
+        }
+        const r = await fetch(path, o);
+        return r.json();
+      }
+
+      // ---- Toast ----
+      let toastTimer = null;
+      window.wbToast = function(msg){
+        const old = document.getElementById('wbToast');
+        if (old) old.remove();
+        const el = document.createElement('div');
+        el.id='wbToast'; el.className='wb-toast'; el.textContent=msg;
+        document.body.appendChild(el);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(()=>{ if(el.parentNode) el.remove(); }, 2600);
+      };
+
+      // ---- 命令面板 ----
+      const CMDS = [
+        { group:'导航', title:'首页', desc:'工作台总览', key:'G D', ico:ICON.dash, run:()=>switchNav('dash') },
+        { group:'导航', title:'记一笔', desc:'快速捕获 anything', key:'G I', ico:ICON.inbox, run:()=>quickCreateAction() },
+        { group:'导航', title:'待办', desc:'日程与提醒', key:'G R', ico:ICON.remind, run:()=>switchNav('remind') },
+        { group:'导航', title:'项目', desc:'工地现场档案', key:'G P', ico:ICON.proj, run:()=>switchNav('proj') },
+        { group:'导航', title:'灵感', desc:'个人备忘录', key:'G S', ico:ICON.ideas, run:()=>switchNav('ideas') },
+        { group:'导航', title:'记账', desc:'流水与凭证', key:'G M', ico:ICON.money, run:()=>switchNav('money') },
+        { group:'导航', title:'我的', desc:'全部功能入口', key:'G E', ico:ICON.mine, run:()=>switchNav('mine') },
+        { group:'操作', title:'快速捕获', desc:'新建一条记录', key:'N', ico:ICON.inbox, run:()=>quickCreateAction() },
+        { group:'操作', title:'全局搜索', desc:'搜索全部内容', key:'/', ico:ICON.search, run:()=>{ switchNav('dash'); setTimeout(()=>{const el=document.getElementById('globalFilterInput'); if(el) el.focus();},120); } },
+        { group:'AI 工具', title:'AI 润色这段话', desc:'去口头禅+提取待办', key:'', ico:ICON.sparkle, run:()=>openPolishDialog() },
+        { group:'AI 工具', title:'一键批量归类', desc:'自动归档 inbox 记录', key:'', ico:ICON.layers, run:()=>wbAutoFile() },
+        { group:'AI 工具', title:'刷新今日日报', desc:'抓取最新行情/天气/新闻', key:'', ico:ICON.sparkle, run:()=>{switchNav('dash'); loadBriefing();} },
+        { group:'数据', title:'导出全部数据', desc:'下载 JSON 备份', key:'', ico:ICON.down, run:()=>wbExport() },
+        { group:'数据', title:'查看备份状态', desc:'最近备份时间', key:'', ico:ICON.shield, run:()=>wbBackupStatus() },
+        { group:'系统', title:'系统设置', desc:'主题/AI/存储', key:'', ico:ICON.sett, run:()=>switchNav('sett') }
+      ];
+      let cmdPanel=null, cmdInput=null, cmdList=null, cmdSel=0, cmdFiltered=[];
+
+      function buildCmdPanel(){
+        if (cmdPanel) return;
+        cmdPanel = document.createElement('div');
+        cmdPanel.id='wbCmdOverlay'; cmdPanel.className='wb-cmd-overlay hidden';
+        cmdPanel.innerHTML =
+          '<div class="wb-cmd-panel">'+
+            '<div class="wb-cmd-head">'+svg(ICON.search)+
+              '<input class="wb-cmd-input" id="wbCmdInput" placeholder="搜索功能或输入命令…" autocomplete="off">'+
+              '<span class="wb-cmd-esc">ESC</span>'+
+            '</div>'+
+            '<div class="wb-cmd-list" id="wbCmdList"></div>'+
+            '<div class="wb-cmd-foot"><span>↑↓ 选择</span><span>↵ 执行</span><span>Esc 关闭</span></div>'+
+          '</div>';
+        cmdPanel.addEventListener('click', e=>{ if(e.target===cmdPanel) closeCmd(); });
+        document.body.appendChild(cmdPanel);
+        cmdInput=document.getElementById('wbCmdInput');
+        cmdList=document.getElementById('wbCmdList');
+        cmdInput.addEventListener('input', ()=>{ cmdSel=0; renderCmdList(cmdInput.value.trim()); });
+        cmdInput.addEventListener('keydown', e=>{
+          if(e.key==='ArrowDown'){ e.preventDefault(); cmdSel=Math.min(cmdSel+1,cmdFiltered.length-1); renderSel(); }
+          else if(e.key==='ArrowUp'){ e.preventDefault(); cmdSel=Math.max(cmdSel-1,0); renderSel(); }
+          else if(e.key==='Enter'){ e.preventDefault(); if(cmdFiltered[cmdSel]) runCmd(cmdFiltered[cmdSel]); }
+          else if(e.key==='Escape'){ e.preventDefault(); closeCmd(); }
+        });
+      }
+      function renderCmdList(q){
+        cmdFiltered = q ? CMDS.filter(c=> (c.title+c.desc+c.group).toLowerCase().includes(q.toLowerCase())) : CMDS.slice();
+        if(!cmdFiltered.length){ cmdList.innerHTML='<div class="wb-cmd-empty">没有匹配的功能</div>'; return; }
+        let html='', lastGroup='';
+        cmdFiltered.forEach((c,i)=>{
+          if(c.group!==lastGroup){ html+='<div class="wb-cmd-group">'+c.group+'</div>'; lastGroup=c.group; }
+          html+='<div class="wb-cmd-item'+(i===cmdSel?' sel':'')+'" data-i="'+i+'">'+
+            '<span class="wb-ico">'+svg(c.ico)+'</span>'+
+            '<span class="wb-txt"><b>'+c.title+'</b><small>'+c.desc+'</small></span>'+
+            (c.key?'<span class="wb-key">'+c.key+'</span>':'')+'</div>';
+        });
+        cmdList.innerHTML=html;
+        cmdList.querySelectorAll('.wb-cmd-item').forEach(el=>{
+          el.addEventListener('click', ()=> runCmd(cmdFiltered[parseInt(el.dataset.i,10)]));
+          el.addEventListener('mouseenter', ()=>{ cmdSel=parseInt(el.dataset.i,10); renderSel(); });
+        });
+      }
+      function renderSel(){
+        cmdList.querySelectorAll('.wb-cmd-item').forEach((el,i)=> el.classList.toggle('sel', i===cmdSel));
+      }
+      function runCmd(c){ closeCmd(); setTimeout(()=>{ try{ c.run(); }catch(e){ console.warn(e); wbToast('执行失败：'+e.message); } },60); }
+      window.openCmd = function(){
+        buildCmdPanel();
+        cmdSel=0; cmdInput.value='';
+        renderCmdList('');
+        cmdPanel.classList.remove('hidden');
+        setTimeout(()=>cmdInput.focus(),30);
+      };
+      function closeCmd(){ if(cmdPanel) cmdPanel.classList.add('hidden'); }
+
+      // ---- 全局快捷键 ----
+      document.addEventListener('keydown', e=>{
+        const tag=(e.target.tagName||'').toLowerCase();
+        const typing = tag==='input'||tag==='textarea'||e.target.isContentEditable;
+        if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openCmd(); return; }
+        if(e.key==='Escape'){ closeCmd(); return; }
+        if(typing) return;
+        if(e.key==='/'){ e.preventDefault(); CMDS[8].run(); }
+        else if(e.key.toLowerCase()==='n'){ e.preventDefault(); quickCreateAction(); }
+      });
+
+      // ---- 4个后端 API ----
+      window.wbExport = async function(){
+        wbToast('正在准备导出…');
+        try{
+          const d = await api('/api/export');
+          if(!d.ok) throw new Error(d.error||'导出失败');
+          const blob = new Blob([JSON.stringify(d.export,null,2)],{type:'application/json'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href=url; a.download='xiaoya-backup-'+new Date().toISOString().slice(0,10)+'.json';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+          wbToast('导出成功');
+        }catch(e){ wbToast('导出失败：'+e.message); }
+      };
+      window.wbBackupStatus = async function(){
+        wbToast('正在查询备份状态…');
+        try{
+          const d = await api('/api/backup');
+          if(!d.ok) throw new Error(d.error||'查询失败');
+          const last = d.last_backup||'暂无备份记录';
+          const wd = d.webdav_enabled?('已启用 '+d.webdav_url):'未启用';
+          alert('最近备份：'+last+'\nWebDAV：'+wd);
+        }catch(e){ wbToast('查询失败：'+e.message); }
+      };
+      window.wbAutoFile = async function(){
+        if(!confirm('将 inbox 中未确认的记录按 AI 判断自动归档（高/中置信度），低置信度保留。继续？')) return;
+        wbToast('正在批量归类…');
+        try{
+          const d = await api('/api/auto-file',{method:'POST',body:'{}'});
+          if(!d.ok) throw new Error(d.error||'归类失败');
+          wbToast('已归档 '+d.filed_count+' 条，跳过 '+d.skipped_count+' 条'+(d.error_count?('，错误 '+d.error_count+' 条'):''));
+          try{ if(typeof loadRecent==='function') loadRecent(); }catch(e){}
+        }catch(e){ wbToast('归类失败：'+e.message); }
+      };
+      window.openPolishDialog = function(){
+        const wrap = document.createElement('div');
+        wrap.className='wb-cmd-overlay'; wrap.id='wbPolishOverlay';
+        wrap.innerHTML =
+          '<div class="wb-cmd-panel" style="padding:18px;max-height:80vh;overflow:auto;">'+
+            '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">'+svg(ICON.sparkle)+
+              '<b style="font-size:15px;">AI 润色</b><span style="margin-left:auto;font-size:11px;color:var(--text-muted);cursor:pointer;" id="wbPolishClose">关闭</span></div>'+
+            '<textarea id="wbPolishText" placeholder="粘贴一段话，去掉口头禅并提取待办事项…" style="width:100%;min-height:120px;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);font-size:13px;font-family:var(--font-family);resize:vertical;"></textarea>'+
+            '<button class="create-btn" id="wbPolishGo" style="margin-top:10px;">开始润色</button>'+
+            '<div id="wbPolishOut"></div>'+
+          '</div>';
+        wrap.addEventListener('click', e=>{ if(e.target===wrap) wrap.remove(); });
+        document.body.appendChild(wrap);
+        document.getElementById('wbPolishClose').onclick=()=>wrap.remove();
+        document.getElementById('wbPolishGo').onclick=async ()=>{
+          const text=document.getElementById('wbPolishText').value.trim();
+          if(!text){ wbToast('请先输入文本'); return; }
+          const out=document.getElementById('wbPolishOut');
+          out.innerHTML='<div class="wb-skeleton wb-skel-line" style="margin-top:14px;"></div><div class="wb-skeleton wb-skel-line" style="width:70%"></div>';
+          try{
+            const d=await api('/api/polish',{method:'POST',body:{text}});
+            if(!d.ok) throw new Error(d.error||'润色失败');
+            out.innerHTML='<div class="wb-polish-out"><span class="wb-label">润色结果</span>\n'+escapeHtml(d.polished)+'</div>'+
+              (d.action_items&&d.action_items.length?('<div class="wb-polish-out"><span class="wb-label">提取的待办（'+d.action_items.length+'）</span>\n'+escapeHtml(d.action_items.map(x=>'- '+x).join('\n'))+'</div>'):'');
+          }catch(e){ out.innerHTML='<div class="wb-polish-out" style="color:var(--danger-color)">润色失败：'+escapeHtml(e.message)+'</div>'; }
+        };
+        setTimeout(()=>document.getElementById('wbPolishText').focus(),50);
+      };
+      function escapeHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+      // ---- 注入「我的」页数据工具卡 ----
+      function injectToolCard(){
+        const mine=document.getElementById('section-mine');
+        if(!mine || document.getElementById('wbToolCard')) return;
+        const inner=mine.querySelector('div>div.grid-2');
+        if(!inner) return;
+        const card=document.createElement('div');
+        card.className='note-card wb-tool-card'; card.id='wbToolCard';
+        card.style.padding='20px';
+        card.innerHTML =
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">'+svg(ICON.sparkle,'')+
+            '<div style="font-size:15px;font-weight:700;color:var(--text-primary);">数据与 AI 工具</div>'+
+            '<span style="font-size:11px;color:var(--text-muted);margin-left:auto;">后端能力快捷入口</span></div>'+
+          '<div class="wb-tool-grid">'+
+            '<div class="wb-tool-btn" onclick="openPolishDialog()"><span class="wb-ico">'+svg(ICON.sparkle)+'</span><b>AI 润色</b><small>去口头禅<br>提取待办</small></div>'+
+            '<div class="wb-tool-btn" onclick="wbAutoFile()"><span class="wb-ico">'+svg(ICON.layers)+'</span><b>批量归类</b><small>自动归档<br>inbox 记录</small></div>'+
+            '<div class="wb-tool-btn" onclick="wbExport()"><span class="wb-ico">'+svg(ICON.down)+'</span><b>导出数据</b><small>下载完整<br>JSON 备份</small></div>'+
+            '<div class="wb-tool-btn" onclick="wbBackupStatus()"><span class="wb-ico">'+svg(ICON.shield)+'</span><b>备份状态</b><small>查看最近<br>备份时间</small></div>'+
+          '</div>';
+        inner.parentNode.appendChild(card);
+      }
+
+      // ---- 移动端中心捕获键 ----
+      function injectMobileFab(){
+        const nav=document.querySelector('.mobile-bottom-nav');
+        if(!nav || document.getElementById('m-nav-capture')) return;
+        const btn=document.createElement('button');
+        btn.className='m-nav-item m-nav-center'; btn.id='m-nav-capture';
+        btn.innerHTML='<span class="m-fab" onclick="quickCreateAction()">'+svg(ICON.inbox)+'</span><span>捕获</span>';
+        // 插到第3位（真正的中心）：首页 / 记一笔 / 捕获 / 待办 / 我的
+        const ref = nav.children[2] || null;
+        nav.insertBefore(btn, ref);
+      }
+
+      // ---- 启动注入 ----
+      function boot(){
+        try{ injectToolCard(); }catch(e){ console.warn('toolcard',e); }
+        try{ injectMobileFab(); }catch(e){ console.warn('fab',e); }
+      }
+      if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(boot,200));
+      else setTimeout(boot,200);
+
+      console.log('[WB增强] 已加载：命令面板⌘K / 快捷键 / 4个API / UI增强');
+    })();
+
 </script>
 </body>
 </html>
