@@ -611,6 +611,57 @@ def load_reminders():
 def save_reminders(items):
     REMINDERS_FILE.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
 
+def build_ask_context(cfg=None):
+    """聚合工作台数据摘要，供自然语言问答使用（控制体积）。"""
+    cfg = cfg or load_config()
+    parts = []
+    try:
+        rems = load_reminders()
+        if rems:
+            lines = []
+            for r in rems[:30]:
+                if isinstance(r, dict):
+                    lines.append("- " + str(r.get("text") or r.get("title") or r)[:80])
+                else:
+                    lines.append("- " + str(r)[:80])
+            if lines:
+                parts.append("【待办/提醒】\n" + "\n".join(lines))
+    except Exception:
+        pass
+    try:
+        plist = cfg.get("project_list", [])
+        if plist:
+            parts.append("【项目】\n" + "\n".join("- " + str(x)[:80] for x in plist[:20]))
+    except Exception:
+        pass
+    try:
+        adir = DATA_DIR / "accounting"
+        rows = []
+        for fp in sorted(adir.glob("*.json"))[-40:]:
+            try:
+                d = json.loads(fp.read_text(encoding="utf-8"))
+                if isinstance(d, dict):
+                    rows.append("- " + str(d.get("merchant") or d.get("title") or "")[:40] + " " + str(d.get("amount") or d.get("金额") or ""))
+            except Exception:
+                pass
+        if rows:
+            parts.append("【账本(近期)】\n" + "\n".join(rows[-30:]))
+    except Exception:
+        pass
+    try:
+        recs = load_recent_records(20)
+        if recs:
+            lines = []
+            for rec in recs:
+                t = rec.get("original_text", "") if isinstance(rec, dict) else str(rec)
+                lines.append("- " + str(t)[:100])
+            if lines:
+                parts.append("【最近记录】\n" + "\n".join(lines))
+    except Exception:
+        pass
+    return "\n\n".join(parts) if parts else "（暂无数据）"
+
+
 def get_destination(route):
     cfg = load_config()
     if route.startswith("project:"):
@@ -1239,6 +1290,41 @@ class Handler(BaseHTTPRequestHandler):
             if length <= 0:
                 return {}
             return json.loads(self.rfile.read(length).decode("utf-8"))
+
+        if path == "/api/ask":
+            """自然语言查询：基于工作台真实数据回答问题"""
+            length = int(self.headers.get("Content-Length", "0"))
+            try:
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                question = (body.get("question") or "").strip()
+                if not question:
+                    return self.send_json(400, {"ok": False, "error": "问题不能为空"})
+                cfg = load_config()
+                ai_cfg = cfg.get("ai", {})
+                if not (ai_cfg.get("enabled") and ai_cfg.get("key")):
+                    return self.send_json(200, {"ok": False, "error": "AI 未启用，请先在设置中配置 API Key"})
+                context = build_ask_context(cfg)
+                prompt = (
+                    "你是个人工作台助手「小雅」。请严格根据用户提供的真实数据回答问题，"
+                    "不要编造数据；数据里没有的就说不知道。回答简洁、口语化、用中文。\n\n"
+                    "【工作台数据】\n" + context[:6000] + "\n\n【用户问题】\n" + question
+                )
+                payload = json.dumps({
+                    "model": ai_cfg.get("model", "sensenova-6.8-flash-lite"),
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.3
+                }).encode()
+                req = urllib.request.Request(
+                    f"{ai_cfg.get('url')}/chat/completions",
+                    data=payload,
+                    headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"}
+                )
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    res = json.loads(r.read().decode())
+                answer = res["choices"][0]["message"]["content"].strip()
+                return self.send_json(200, {"ok": True, "answer": answer, "model": ai_cfg.get("model")})
+            except Exception as e:
+                return self.send_json(200, {"ok": False, "error": str(e)})
 
         if path == "/api/passkey/register/begin":
             try:

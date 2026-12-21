@@ -5497,6 +5497,7 @@
         { group:'导航', title:'我的', desc:'全部功能入口', key:'G E', ico:ICON.mine, run:()=>switchNav('mine') },
         { group:'操作', title:'快速捕获', desc:'新建一条记录', key:'N', ico:ICON.inbox, run:()=>quickCreateAction() },
         { group:'操作', title:'全局搜索', desc:'搜索全部内容', key:'/', ico:ICON.search, run:()=>{ switchNav('dash'); setTimeout(()=>{const el=document.getElementById('globalFilterInput'); if(el) el.focus();},120); } },
+        { group:'AI 工具', title:'问问小雅', desc:'用大白话查你的数据', key:'A', ico:ICON.sparkle, run:()=>openAskDialog() },
         { group:'AI 工具', title:'AI 润色这段话', desc:'去口头禅+提取待办', key:'', ico:ICON.sparkle, run:()=>openPolishDialog() },
         { group:'AI 工具', title:'一键批量归类', desc:'自动归档 inbox 记录', key:'', ico:ICON.layers, run:()=>wbAutoFile() },
         { group:'AI 工具', title:'刷新今日日报', desc:'抓取最新行情/天气/新闻', key:'', ico:ICON.sparkle, run:()=>{switchNav('dash'); loadBriefing();} },
@@ -5636,6 +5637,52 @@
         setTimeout(()=>document.getElementById('wbPolishText').focus(),50);
       };
       function escapeHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+      window.openAskDialog = function(){
+        const wrap = document.createElement('div');
+        wrap.className='wb-cmd-overlay'; wrap.id='wbAskOverlay';
+        const history=[];
+        wrap.innerHTML =
+          '<div class="wb-cmd-panel" style="padding:0;width:min(560px,94vw);max-height:80vh;display:flex;flex-direction:column;">'+
+            '<div style="display:flex;align-items:center;gap:8px;padding:16px 18px;border-bottom:1px solid var(--border-color);">'+
+              svg(ICON.sparkle)+'<b style="font-size:15px;">问问小雅</b>'+
+              '<span style="margin-left:auto;font-size:11px;color:var(--text-muted);">基于你的真实数据回答</span>'+
+              '<span style="font-size:11px;color:var(--text-muted);cursor:pointer;margin-left:10px;" id="wbAskClose">关闭</span></div>'+
+            '<div id="wbAskChat" style="flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-height:180px;">'+
+              '<div style="color:var(--text-muted);font-size:13px;line-height:1.6;">你好，我是小雅。你可以问我：「这个月花了多少钱」「有哪些待办」「最近记了什么」……</div>'+
+            '</div>'+
+            '<div style="display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--border-color);">'+
+              '<input id="wbAskInput" placeholder="输入你的问题，回车发送…" style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);font-size:13px;outline:none;">'+
+              '<button class="create-btn" id="wbAskSend" style="padding:10px 18px;">发送</button>'+
+            '</div>'+
+          '</div>';
+        wrap.addEventListener('click', e=>{ if(e.target===wrap) wrap.remove(); });
+        document.body.appendChild(wrap);
+        document.getElementById('wbAskClose').onclick=()=>wrap.remove();
+        const chat=document.getElementById('wbAskChat');
+        const input=document.getElementById('wbAskInput');
+        function bubble(who,text){
+          const d=document.createElement('div');
+          const me=who==='me';
+          d.style.cssText='max-width:86%;align-self:'+(me?'flex-end':'flex-start')+';padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;'+(me?'background:var(--accent, #0a84ff);color:#fff;':'background:var(--bg-secondary);color:var(--text-primary);');
+          d.textContent=text; chat.appendChild(d); chat.scrollTop=chat.scrollHeight;
+        }
+        async function send(){
+          const q=input.value.trim(); if(!q) return;
+          input.value=''; bubble('me',q);
+          const typing=document.createElement('div');
+          typing.style.cssText='align-self:flex-start;color:var(--text-muted);font-size:12px;';
+          typing.textContent='小雅正在思考…'; chat.appendChild(typing); chat.scrollTop=chat.scrollHeight;
+          try{
+            const d=await api('/api/ask',{method:'POST',body:{question:q}});
+            typing.remove();
+            bubble('ai', d.ok ? d.answer : ('抱歉：'+(d.error||'暂时无法回答')));
+          }catch(e){ typing.remove(); bubble('ai','抱歉，出错了：'+e.message); }
+        }
+        document.getElementById('wbAskSend').onclick=send;
+        input.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); send(); } });
+        setTimeout(()=>input.focus(),50);
+      };
 
       // ---- 注入「我的」页数据工具卡 ----
       function injectToolCard(){
