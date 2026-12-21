@@ -2189,7 +2189,7 @@
                   <div class="note-title" style="font-size:14px;">今日洞察</div>
                   <span style="font-size:11px;color:var(--text-muted);" id="insightModelTag"></span>
                 </div>
-                <button class="btn-pill" onclick="loadInsight()" title="生成今日建议">生成</button>
+                <button class="btn-pill" onclick="loadInsight(true)" title="重新生成今日建议">生成</button>
               </div>
               <div id="insightContent" style="font-size:13px;line-height:1.7;color:var(--text-secondary);">
                 <div style="color:var(--text-muted);font-size:12px;">点「生成」，AI 根据你今天的待办、项目、记账给 3 条务实建议</div>
@@ -2204,7 +2204,7 @@
                   <div class="note-title" style="font-size:14px;">AI 复盘</div>
                   <span style="font-size:11px;color:var(--text-muted);" id="reviewModelTag"></span>
                 </div>
-                <button class="btn-pill" onclick="loadReview()" title="生成本周复盘">生成</button>
+                <button class="btn-pill" onclick="loadReview(true)" title="重新生成本周复盘">生成</button>
               </div>
               <div id="reviewContent" style="font-size:13px;line-height:1.7;color:var(--text-secondary);">
                 <div style="color:var(--text-muted);font-size:12px;">点击右上角「生成」，AI 根据你本周的待办与项目进度自动生成复盘</div>
@@ -3169,7 +3169,7 @@
 
       if (key === 'ideas') loadByRoute('随想', 'ideasList');
       if (key === 'remind') loadRemindersList();
-      if (key === 'dash') { loadDashboardReminders(); loadBriefing(); loadNasStatus(); }
+      if (key === 'dash') { loadDashboardReminders(); loadBriefing(); loadNasStatus(); if (typeof loadInsight === 'function') loadInsight(); if (typeof loadReview === 'function') loadReview(); }
     updateLiveGreeting();
       if (key === 'proj') {
         loadProjects();
@@ -4475,9 +4475,24 @@
       } catch(e) { toast('网络异常'); }
     }
     /* AI 周复盘 */
-    async function loadReview() {
+    async function loadReview(force) {
       const box = document.getElementById('reviewContent');
       if (!box) return;
+      // 按周缓存：ISO 周作为 key，非强制时用缓存
+      const now = new Date();
+      const weekKey = 'xiaoya_review_' + now.getFullYear() + '_W' + Math.ceil(((now - new Date(now.getFullYear(),0,1)) / 86400000 + new Date(now.getFullYear(),0,1).getDay() + 1) / 7);
+      if (!force) {
+        try {
+          const cached = localStorage.getItem(weekKey);
+          if (cached) {
+            const obj = JSON.parse(cached);
+            box.innerText = obj.review;
+            const tag = document.getElementById('reviewModelTag');
+            if (tag) tag.innerText = obj.model === 'local-stats' ? '· 统计版' : '· AI';
+            return;
+          }
+        } catch (e) {}
+      }
       box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">正在生成本周复盘...</div>';
       // 收集本周已完成待办（本地 localStorage）
       let done = [];
@@ -4495,6 +4510,7 @@
           box.innerText = d.review;
           const tag = document.getElementById('reviewModelTag');
           if (tag) tag.innerText = d.model === 'local-stats' ? '· 统计版' : '· AI';
+          try { localStorage.setItem(weekKey, JSON.stringify({ review: d.review, model: d.model })); } catch (e) {}
         } else {
           box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">复盘生成失败：' + (d.error || '未知错误') + '</div>';
         }
@@ -4504,9 +4520,24 @@
     }
 
     /* AI 今日洞察：基于待办/项目/记账给3条建议 */
-    async function loadInsight() {
+    async function loadInsight(force) {
       const box = document.getElementById('insightContent');
       if (!box) return;
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const cacheKey = 'xiaoya_insight_' + todayKey;
+      // 当天缓存：非强制时直接用缓存，不重复烧 API
+      if (!force) {
+        try {
+          const cached = localStorage.getItem(cacheKey);
+          if (cached) {
+            const obj = JSON.parse(cached);
+            box.innerText = obj.insight;
+            const tag = document.getElementById('insightModelTag');
+            if (tag) tag.innerText = obj.model === '本地规则' ? '· 规则版' : '· AI';
+            return;
+          }
+        } catch (e) {}
+      }
       box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">正在生成今日建议...</div>';
       try {
         const res = await fetch('/api/insight', {
@@ -4518,6 +4549,8 @@
           box.innerText = d.insight;
           const tag = document.getElementById('insightModelTag');
           if (tag) tag.innerText = d.model === '本地规则' ? '· 规则版' : '· AI';
+          // 写当天缓存
+          try { localStorage.setItem(cacheKey, JSON.stringify({ insight: d.insight, model: d.model })); } catch (e) {}
         } else {
           box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">生成失败：' + (d.error || '未知错误') + '</div>';
         }
