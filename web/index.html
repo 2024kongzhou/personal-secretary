@@ -2127,6 +2127,18 @@
               </div>
             </div>
 
+            <!-- NAS 状态卡 -->
+            <div class="note-card" id="wbNasStatusCard" style="cursor:default;margin-bottom:12px;padding:16px;">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><circle cx="6" cy="7" r="1" fill="currentColor"/><circle cx="6" cy="17" r="1" fill="currentColor"/></svg>
+                <b style="font-size:14px;">NAS 状态</b>
+                <span id="wbNasUpdate" style="margin-left:auto;font-size:11px;color:var(--text-muted);"></span>
+              </div>
+              <div id="wbNasBody" style="display:flex;flex-wrap:wrap;gap:10px;">
+                <div style="color:var(--text-muted);font-size:12px;">加载中…</div>
+              </div>
+            </div>
+
             <!-- 项目进度概览 -->
             <div class="note-card" id="dashProjectProgress" style="cursor:default;margin-bottom:12px;">
               <div class="note-card-header" style="margin-bottom:10px;">
@@ -3118,7 +3130,7 @@
 
       if (key === 'ideas') loadByRoute('随想', 'ideasList');
       if (key === 'remind') loadRemindersList();
-      if (key === 'dash') { loadDashboardReminders(); loadBriefing(); }
+      if (key === 'dash') { loadDashboardReminders(); loadBriefing(); loadNasStatus(); }
     updateLiveGreeting();
       if (key === 'proj') {
         loadProjects();
@@ -3507,6 +3519,44 @@
     function authHeaders() {
       return { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') };
     }
+    async function loadNasStatus(){
+      const body=document.getElementById('wbNasBody');
+      const upd=document.getElementById('wbNasUpdate');
+      if(!body) return;
+      const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      const tok=(window.localStorage.getItem('xiaoya_token')||'');
+      const getJSON=async(path)=>{
+        const r=await fetch(path,{headers:{'Authorization':'Bearer '+tok}});
+        return await r.json();
+      };
+      try{
+        const [h,m]=await Promise.all([getJSON('/api/nas-health'),getJSON('/api/media-audit')]);
+        const tiles=[];
+        const tile=(label,val,color)=>'<div style="flex:1;min-width:88px;background:var(--bg-secondary);border-radius:10px;padding:10px 12px;">'+
+          '<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">'+label+'</div>'+
+          '<div style="font-size:16px;font-weight:600;'+(color?('color:'+color):'')+'">'+val+'</div></div>';
+        if(h.ok && h.health){
+          const d=h.health;
+          const alert=d.alerts&&d.alerts[0];
+          const bad=alert&&alert.level!=='ok';
+          tiles.push(tile('CPU 温度',(d.cpu_temp!=null?d.cpu_temp+'°C':'–'),bad?'var(--danger-color)':''));
+          tiles.push(tile('存储占用',(d.disk_used_pct!=null?d.disk_used_pct+'%':'–')));
+          tiles.push(tile('内存占用',(d.mem_used_pct!=null?d.mem_used_pct+'%':'–')));
+          tiles.push(tile('运行中容器',(d.containers_running!=null?d.containers_running+'':'–')));
+          if(upd) upd.textContent='更新于 '+String(d.ts||'').slice(11);
+          if(bad){
+            body.innerHTML=tiles.join('')+'<div style="width:100%;font-size:12px;color:var(--danger-color);margin-top:4px;">! '+esc(alert.msg)+'</div>';
+            return;
+          }
+        } else { tiles.push(tile('NAS 状态','离线','var(--danger-color)')); }
+        if(m.ok && m.report){
+          const r=m.report.summary;
+          tiles.push(tile('媒体健康分',(r.health_score!=null?r.health_score+'/100':'–'),r.health_score<60?'var(--warning-color,#ff9f0a)':''));
+        }
+        body.innerHTML=tiles.join('');
+      }catch(e){ body.innerHTML='<div style="color:var(--text-muted);font-size:12px;">状态加载失败：'+esc(e.message)+'</div>'; }
+    }
+
     async function loadDashboardKpis() {
       const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
       // 今日待办：本地未完成提醒
@@ -5722,6 +5772,7 @@
       function boot(){
         try{ injectToolCard(); }catch(e){ console.warn('toolcard',e); }
         try{ injectMobileFab(); }catch(e){ console.warn('fab',e); }
+        try{ loadNasStatus(); }catch(e){ console.warn('nasstatus',e); }
       }
       if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', ()=>setTimeout(boot,200));
       else setTimeout(boot,200);
