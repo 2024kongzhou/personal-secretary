@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.3.4-autoload';
+const CACHE_NAME = 'xiaoya-v2.4.0-voiceasr';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

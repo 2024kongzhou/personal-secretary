@@ -314,7 +314,19 @@
     }
     [data-theme="vibrant"] .hero-capture-box { border-radius: 12px; }
 
-    /* 首页模块渐入动画（加载时舒适淡入上浮） */
+    /* 行情区: 横排一行,竖线分隔,数值用主题强调色(对标效果图) */
+    .brief-market-row {
+      display: flex; align-items: stretch; justify-content: space-between; gap: 0;
+    }
+    @media (max-width: 400px) {
+      /* 小屏(如 iPhone SE/15Pro)四列太挤，改 2x2 网格 */
+      .brief-market-row {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      }
+      .brief-market-row > div {
+        border: 1px solid var(--border-color); border-radius: 10px; padding: 8px 6px !important;
+      }
+    }
     @keyframes dashFadeIn {
       from { opacity: 0; transform: translateY(8px); }
       to   { opacity: 1; transform: translateY(0); }
@@ -3286,8 +3298,8 @@
       html += '<div style="margin-bottom:10px;">';
       html += '<div style="font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:0.5px;margin-bottom:6px;display:flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> 行情</div>';
       if (qs.length && qs.some(q => q.ok)) {
-        // 行情区: 横排一行,竖线分隔,数值用主题强调色(对标效果图)
-        html += '<div style="display:flex;align-items:stretch;justify-content:space-between;gap:0;">';
+        // 行情区: 横排一行,竖线分隔,数值用主题强调色(对标效果图); 小屏走 .brief-market-row 的2x2
+        html += '<div class="brief-market-row">';
         const items = qs.filter(q => q.ok);
         items.forEach((q, i) => {
           const up = (q.change_pct || 0) >= 0;
@@ -3986,6 +3998,64 @@
     let recordTimerInterval = null;
     let isCurrentlyRecording = false;
 
+    /* ===== 语音转文字：浏览器原生 Web Speech API（免费，手机自带，无需 API key）===== */
+    let speechRecognition = null;
+    let speechTranscript = '';
+    const TARGET_INPUT_MAP = { inbox: 'inboxInput', money: 'moneyInput', proj: 'projInput', ideas: 'ideaInput' };
+
+    function startSpeechRecognition(target) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { toast('当前浏览器不支持语音转文字，请用 Chrome/Safari 或手动输入'); return false; }
+      try {
+        speechRecognition = new SR();
+        speechRecognition.lang = 'zh-CN';
+        speechRecognition.continuous = true;
+        speechRecognition.interimResults = true;
+        speechTranscript = '';
+        let finalText = '';
+        speechRecognition.onresult = (ev) => {
+          let interim = '';
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const t = ev.results[i][0].transcript;
+            if (ev.results[i].isFinal) finalText += t;
+            else interim += t;
+          }
+          speechTranscript = finalText;
+          // 实时回显到文本框（让用户看到识别进度）
+          const inputId = TARGET_INPUT_MAP[target];
+          const inp = inputId ? document.getElementById(inputId) : null;
+          if (inp) inp.value = (finalText + interim).trim();
+        };
+        speechRecognition.onerror = (ev) => {
+          if (ev.error === 'no-speech') return; // 没听到声音，忽略
+          console.warn('语音识别错误:', ev.error);
+        };
+        speechRecognition.onend = () => {
+          // 录音还在继续时，识别引擎可能自动断，重启以保持连续
+          if (isCurrentlyRecording) { try { speechRecognition.start(); } catch (e) {} }
+        };
+        speechRecognition.start();
+        return true;
+      } catch (e) {
+        console.warn('语音识别启动失败:', e);
+        return false;
+      }
+    }
+
+    function stopSpeechRecognition(target) {
+      if (speechRecognition) {
+        try { speechRecognition.onend = null; speechRecognition.stop(); } catch (e) {}
+        speechRecognition = null;
+      }
+      // 把最终识别文本写入对应输入框
+      const inputId = TARGET_INPUT_MAP[target];
+      const inp = inputId ? document.getElementById(inputId) : null;
+      if (inp && speechTranscript.trim()) {
+        inp.value = speechTranscript.trim();
+        toast('语音已转文字 ✓');
+      }
+    }
+
     function initWechatVoiceBars() {
       const decks = [
         { id: 'inboxVoiceBar', deckId: 'inboxRecorderDeck', target: 'inbox', defaultText: '按住录音笔说话 · 松开结束' },
@@ -4036,6 +4106,9 @@
 
         mediaRecorder.start();
 
+        // 同时启动浏览器原生语音识别，实时转文字
+        startSpeechRecognition(target);
+
         // 硬件震动
         if (navigator.vibrate) {
           try { navigator.vibrate(50); } catch(e){}
@@ -4076,6 +4149,9 @@
         mediaRecorder.stop();
         mediaRecorder.stream.getTracks().forEach(track => track.stop());
       }
+
+      // 停止语音识别并把结果回填到输入框
+      stopSpeechRecognition(target);
 
       if (navigator.vibrate) {
         try { navigator.vibrate([30, 40, 30]); } catch(e){}
