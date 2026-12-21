@@ -878,6 +878,106 @@ def _collect_week_data():
     return data
 
 
+def _collect_today_data():
+    """收集今日洞察所需数据：未完成待办、项目进度、最近记账"""
+    data = {"reminders": [], "projects": [], "money": []}
+    # 未完成待办
+    try:
+        rpath = pathlib.Path(os.environ.get("SECRETARY_ROOT", "/data")) / "reminders.json"
+        if rpath.exists():
+            items = json.loads(rpath.read_text(encoding="utf-8"))
+            for it in items:
+                if not it.get("done"):
+                    due = it.get("due_time", "")
+                    data["reminders"].append(f"{it.get('content','')}" + (f" (截止 {due})" if due else ""))
+    except Exception as e:
+        logger.warning(f"收集待办失败: {e}")
+    # 项目进度
+    try:
+        cfg = load_config()
+        for name, pct in cfg.get("project_progress", {}).items():
+            data["projects"].append(f"{name}: {pct}%")
+    except Exception:
+        pass
+    # 最近记账
+    try:
+        root = pathlib.Path(os.environ.get("SECRETARY_ROOT", "/data")) / "accounting"
+        if root.exists():
+            files = sorted(root.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:5]
+            for f in files:
+                rec = json.loads(f.read_text(encoding="utf-8"))
+                txt = (rec.get("original_text") or "").strip()
+                if txt:
+                    data["money"].append(txt[:50])
+    except Exception as e:
+        logger.warning(f"收集记账失败: {e}")
+    return data
+
+
+def _generate_insight():
+    """生成今日洞察：基于待办/项目/记账给3条务实建议。AI不可用时降级本地规则"""
+    cfg = load_config()
+    ai_cfg = cfg.get("ai", {})
+    today = _collect_today_data()
+
+    reminders_str = "\n".join(f"- {r}" for r in today["reminders"][:10]) or "（无未完成待办）"
+    projects_str = "\n".join(f"- {p}" for p in today["projects"]) or "（无进行中项目）"
+    money_str = "\n".join(f"- {m}" for m in today["money"][:5]) or "（无近期记账）"
+
+    ai_result = None
+    if ai_cfg.get("enabled") and ai_cfg.get("key"):
+        prompt = f"""你是用户的高效私人助理。根据以下数据，给出今天最值得做的3条务实建议。
+要求：每条一句话，具体可执行，别空话套话。只输出3条，用数字1.2.3.编号，不要标题。
+
+【未完成待办】
+{reminders_str}
+
+【项目进度】
+{projects_str}
+
+【近期记账】
+{money_str}"""
+        try:
+            payload = json.dumps({
+                "model": ai_cfg.get("model", "SenseChat-5"),
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.6
+            }).encode()
+            req = urllib.request.Request(
+                f"{ai_cfg.get('url')}/chat/completions",
+                data=payload,
+                headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req, timeout=30) as r:
+                res = json.loads(r.read().decode())
+                ai_result = res["choices"][0]["message"]["content"].strip()
+        except Exception as e:
+            logger.warning(f"AI 洞察生成失败，降级本地规则: {e}")
+
+    if ai_result:
+        return {"ok": True, "insight": ai_result, "model": ai_cfg.get("model")}
+
+    # 降级：本地规则生成
+    tips = []
+    n_rem = len(today["reminders"])
+    if n_rem > 0:
+        tips.append(f"今天有 {n_rem} 项待办没完成，先挑最急的一件动手")
+    else:
+        tips.append("今天待办清空了，可以推进一个进行中的项目")
+    # 找进度最低的项目
+    if today["projects"]:
+        lowest = min(today["projects"], key=lambda p: int(p.split(":")[-1].replace("%","").strip() or 0))
+        tips.append(f"{lowest.split(':')[0]} 进度偏低，抽半小时推一推")
+    else:
+        tips.append("还没有项目在跟进，可以新建一个开始记录")
+    if today["money"]:
+        tips.append("记账有更新，注意核对金额和分类")
+    else:
+        tips.append("最近没记账，记得把开销随手记上")
+    text = "\n".join(f"{i+1}. {t}" for i, t in enumerate(tips[:3]))
+    return {"ok": True, "insight": text, "model": "本地规则"}
+
+
 def _generate_review(done_tasks=None):
     """生成复盘。优先调 SenseNova；AI 不可用时降级为本地统计复盘"""
     cfg = load_config()
@@ -1474,6 +1574,13 @@ class Handler(BaseHTTPRequestHandler):
                     body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
                     done_tasks = body.get("done_tasks") or []
                     result = _generate_review(done_tasks)
+                    return self.send_json(200, result)
+                except Exception as e:
+                    return self.send_json(500, {"ok": False, "error": str(e)})
+
+            if path == "/api/insight":
+                try:
+                    result = _generate_insight()
                     return self.send_json(200, result)
                 except Exception as e:
                     return self.send_json(500, {"ok": False, "error": str(e)})

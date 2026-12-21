@@ -2181,6 +2181,21 @@
               </div>
             </div>
 
+            <!-- AI 今日洞察：每天基于待办/项目/记账给3条建议 -->
+            <div class="note-card" id="dashInsightCard" style="cursor:default;margin-bottom:12px;border-left:4px solid var(--primary-color);">
+              <div class="note-card-header" style="margin-bottom:10px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/><path d="M9 18h6M10 22h4"/></svg>
+                  <div class="note-title" style="font-size:14px;">今日洞察</div>
+                  <span style="font-size:11px;color:var(--text-muted);" id="insightModelTag"></span>
+                </div>
+                <button class="btn-pill" onclick="loadInsight()" title="生成今日建议">生成</button>
+              </div>
+              <div id="insightContent" style="font-size:13px;line-height:1.7;color:var(--text-secondary);">
+                <div style="color:var(--text-muted);font-size:12px;">点「生成」，AI 根据你今天的待办、项目、记账给 3 条务实建议</div>
+              </div>
+            </div>
+
             <!-- AI 周复盘 -->
             <div class="note-card" id="dashReviewCard" style="cursor:default;margin-bottom:12px;">
               <div class="note-card-header" style="margin-bottom:10px;">
@@ -4487,7 +4502,28 @@
       }
     }
 
-    /* 首页项目进度概览 */
+    /* AI 今日洞察：基于待办/项目/记账给3条建议 */
+    async function loadInsight() {
+      const box = document.getElementById('insightContent');
+      if (!box) return;
+      box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">正在生成今日建议...</div>';
+      try {
+        const res = await fetch('/api/insight', {
+          method: 'POST',
+          headers: { ...authHeaders() }
+        });
+        const d = await res.json();
+        if (d.ok && d.insight) {
+          box.innerText = d.insight;
+          const tag = document.getElementById('insightModelTag');
+          if (tag) tag.innerText = d.model === '本地规则' ? '· 规则版' : '· AI';
+        } else {
+          box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">生成失败：' + (d.error || '未知错误') + '</div>';
+        }
+      } catch (e) {
+        box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">网络异常，请重试</div>';
+      }
+    }
     function renderDashProjectProgress() {
       const box = document.getElementById('dashProjProgressList');
       if (!box) return;
