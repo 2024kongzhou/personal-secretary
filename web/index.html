@@ -2197,10 +2197,10 @@
             </div>
 
             <!-- 底部万能捕获输入框（对齐概念图：文字/语音/照片/视频，AI自动分类） -->
-            <div class="hero-capture" onclick="switchNav('inbox')" style="cursor:pointer;">
+            <div class="hero-capture" onclick="openQuickCapture()" style="cursor:pointer;">
               <div class="hero-capture-box">
                 <span class="hc-icon" title="语音"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg></span>
-                <div class="hc-placeholder">文字 / 语音 / 照片 / 视频<br><span style="font-size:11.5px;opacity:.75;">只管丢进来，我来分类</span></div>
+                <div class="hc-placeholder">点这里丢进来<br><span style="font-size:11.5px;opacity:.75;">文字/语音/照片 · AI 自动分类</span></div>
                 <span class="hc-icon" title="拍照"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
               </div>
               <div class="hc-hint">AI 自动分类到 · 提醒 / 备忘录 / 记账 / 项目</div>
@@ -2940,6 +2940,30 @@
   </div>
 
   <!-- 蓝色速记 FAB 已移除：底部语音录入栏(hero-capture)固定常驻，替代其随时录入功能 -->
+
+  <!-- 首页快速捕获面板：点底部栏弹出，输入后 AI 分拣结果就地显示 -->
+  <div class="sheet-overlay hidden" id="quickCaptureSheet" onclick="closeQuickCapture(event)">
+    <div class="sheet-modal" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="font-size:15px;font-weight:700;">丢进来，我来分类</div>
+        <button class="btn-pill" onclick="closeQuickCapture()" style="font-size:12px;">关闭</button>
+      </div>
+      <textarea id="qcInput" placeholder="随手记、工作交代、要提醒的事… 语音/照片也行" style="width:100%;min-height:90px;resize:vertical;padding:10px;border-radius:10px;border:1px solid var(--bg-tertiary);background:var(--bg-primary);color:var(--text-primary);font-size:13px;line-height:1.5;"></textarea>
+      <div id="qcFileName" style="font-size:11px;color:var(--primary-color);margin:6px 0;"></div>
+      <div style="display:flex;gap:8px;margin:8px 0 12px;">
+        <button class="btn btn-secondary" style="flex:1;font-size:12px;" onclick="openPhotoPicker('qc')">拍照/相册</button>
+        <button class="btn btn-secondary" style="flex:1;font-size:12px;" onclick="qcRecordVoice()">语音录入</button>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="submitQuickCapture()">让 AI 分析并分类</button>
+      <!-- AI 分拣结果区 -->
+      <div id="qcResult" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--bg-tertiary);">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;" id="qcResultTitle">AI 建议归档到：</div>
+        <div id="qcResultBody" style="font-size:13px;line-height:1.6;margin-bottom:10px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;" id="qcConfirmButtons"></div>
+      </div>
+    </div>
+  </div>
+
 
   <script>
     // 动态问候语 + 日期（修复原代码 updateLiveGreeting 未定义的 bug）
@@ -4748,6 +4772,113 @@
     }
 
     /* 数据捕获 */
+    /* ===== 首页快速捕获：点底部栏弹出，AI 分拣结果就地显示，可一键确认/纠正 ===== */
+    let qcCurrentRecordId = null;
+    function openQuickCapture() {
+      document.getElementById('qcResult').classList.add('hidden');
+      document.getElementById('qcInput').value = '';
+      document.getElementById('qcFileName').innerText = '';
+      selectedFilesMap['qc'] = [];
+      document.getElementById('quickCaptureSheet').classList.remove('hidden');
+      setTimeout(() => { const t = document.getElementById('qcInput'); if (t) t.focus(); }, 120);
+    }
+    function closeQuickCapture(event) {
+      if (event && event.target !== document.getElementById('quickCaptureSheet')) return;
+      document.getElementById('quickCaptureSheet').classList.add('hidden');
+    }
+    function qcRecordVoice() {
+      // 复用语音录入：切到收件箱录音（录音在收件箱页更完整）
+      closeQuickCapture();
+      switchNav('inbox');
+      setTimeout(() => {
+        const hint = document.getElementById('inboxRecordHint');
+        if (hint) hint.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        toast('按住录音笔说话即可，录完点"保存并让AI分析"');
+      }, 150);
+    }
+    async function submitQuickCapture() {
+      const txt = document.getElementById('qcInput').value.trim();
+      const files = selectedFilesMap['qc'];
+      const hasFiles = Array.isArray(files) ? files.length > 0 : !!files;
+      if (!txt && !hasFiles) return toast('写点什么，或加张照片/语音');
+
+      const fd = new FormData();
+      if (txt) fd.append('text', txt);
+      if (Array.isArray(files)) {
+        for (const f of files) {
+          const optFile = await compressImageIfNeeded(f);
+          fd.append('file', optFile, optFile.name || 'attachment');
+        }
+      } else if (files) {
+        const optFile = await compressImageIfNeeded(files);
+        fd.append('file', optFile, optFile.name || 'attachment');
+      }
+      fd.append('route', 'inbox');
+
+      const btn = event && event.target ? event.target : null;
+      try {
+        toast('保存中…');
+        const res = await safeFetchWithRetry('/api/capture', { method: 'POST', headers: { 'X-Secretary-Route': 'inbox' }, body: fd }, 2, 25000);
+        const d = await res.json();
+        if (!d.ok) return toast('保存失败');
+        qcCurrentRecordId = d.record.id;
+
+        toast('AI 分析中…');
+        const aRes = await fetch(`/api/records/${qcCurrentRecordId}/analyze`, { method: 'POST' });
+        const aData = await aRes.json();
+        const r = aData.record;
+
+        let html = '';
+        const labels = r.analysis.candidate_labels || [];
+        labels.forEach(l => {
+          html += `<div style="margin-bottom:4px;">• <b>${l.destination}</b> <span style="color:var(--text-muted);font-size:11px;">(${l.confidence})</span> ${l.reason ? '— '+l.reason : ''}</div>`;
+        });
+        if (r.analysis.evidence && r.analysis.evidence.length) {
+          html += `<div style="color:var(--text-muted);font-size:11.5px;margin-top:6px;">依据：${r.analysis.evidence.join('；')}</div>`;
+        }
+        if (!labels.length) html = '<div style="color:var(--text-muted);">AI 未能明确分类，建议留存收件箱</div>';
+        document.getElementById('qcResultBody').innerHTML = html;
+
+        const btns = document.getElementById('qcConfirmButtons');
+        btns.innerHTML = '';
+        labels.forEach(l => {
+          const b = document.createElement('button');
+          b.className = 'btn btn-primary';
+          b.style.fontSize = '12.5px';
+          b.innerText = `归档到 ${l.destination}`;
+          b.onclick = () => qcConfirmArchive(l.destination);
+          btns.appendChild(b);
+        });
+        const keep = document.createElement('button');
+        keep.className = 'btn btn-secondary';
+        keep.style.fontSize = '12.5px';
+        keep.innerText = '留存收件箱';
+        keep.onclick = () => { toast('已留在收件箱'); closeQuickCapture(); };
+        btns.appendChild(keep);
+
+        document.getElementById('qcResult').classList.remove('hidden');
+      } catch (e) {
+        toast('处理异常: ' + e.message);
+      }
+    }
+    async function qcConfirmArchive(target) {
+      if (!qcCurrentRecordId) return;
+      try {
+        const res = await fetch(`/api/records/${qcCurrentRecordId}/confirm`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ destination: target })
+        });
+        const d = await res.json();
+        if (d.ok) {
+          toast(`已归档至 [${target}]`);
+          closeQuickCapture();
+          // 刷新首页 KPI
+          if (typeof loadDashboardKpis === 'function') loadDashboardKpis();
+          if (typeof loadDashboardReminders === 'function') loadDashboardReminders();
+        } else { toast('归档失败'); }
+      } catch (e) { toast('归档失败: ' + e.message); }
+    }
+
     async function submitInboxCapture() {
       const txt = document.getElementById('inboxInput').value.trim();
       const files = selectedFilesMap['inbox'];
