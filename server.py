@@ -35,7 +35,22 @@ CONFIG_FILE = DATA_DIR / "config.json"
 MAX_BYTES = 100 * 1024 * 1024
 
 # 认证令牌：优先从环境变量读取，否则使用默认（应尽快更换）
-AUTH_TOKEN = os.environ.get("SECRETARY_TOKEN", "Binzhou123")
+# 认证令牌：环境变量 > data/auth_token.txt 文件 > 初始默认值
+# 轮换方式：修改 data/auth_token.txt 后重启容器即可，无需改代码
+def _load_auth_token():
+    env_token = os.environ.get("SECRETARY_TOKEN")
+    if env_token:
+        return env_token
+    tf = pathlib.Path(os.environ.get("SECRETARY_ROOT", "/data")) / "auth_token.txt"
+    try:
+        t = tf.read_text(encoding="utf-8").strip()
+        if t:
+            return t
+    except Exception:
+        pass
+    return "Binzhou123"
+
+AUTH_TOKEN = _load_auth_token()
 # CORS 白名单：仅允许本机/局域网访问
 CORS_ORIGINS = {
     "http://192.168.1.100:18765",
