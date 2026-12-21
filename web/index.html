@@ -536,8 +536,8 @@
       0%,100% { transform: translate(0,0) scale(1); }
       50% { transform: translate(40px,-30px) scale(1.08); }
     }
-    /* 让主内容浮在光斑之上 */
-    .app-shell > *:not(.bg-glow) { position: relative; z-index: 1; }
+    /* 让主内容浮在光斑之上（排除fixed定位的header/nav，否则会破坏它们的固定定位） */
+    .app-shell > *:not(.bg-glow):not(.mobile-header):not(.mobile-bottom-nav) { position: relative; z-index: 1; }
 
     /* 1. 电脑端侧边栏 (232px) */
     .app-sidebar {
@@ -3160,6 +3160,9 @@
       // 首页走「概念图极简模式」：隐藏搜索栏/筛选/PC顶部头（其他 tab 照常）
       document.body.classList.toggle('dash-mode', key === 'dash');
 
+      // 切页后重算底部栏位置（首页有捕获输入栏，其他页没有，高度不同）
+      if (typeof syncBottomBars === 'function') setTimeout(syncBottomBars, 50);
+
       const meta = {
         dash: { eyebrow: 'TODAY', title: '首页', count: '就绪' },
         ideas: { eyebrow: 'NOTES', title: '个人备忘录', count: '便签素材' },
@@ -5694,6 +5697,9 @@
       const vh = window.innerHeight * 0.01;
       document.documentElement.style.setProperty('--vh', `${vh}px`);
 
+      // 同步底部导航栏位置：紧贴捕获输入栏上方；输入栏不在当前页时落到底部
+      syncBottomBars();
+
       const screenWidth = window.innerWidth || document.documentElement.clientWidth;
       const isMobile = screenWidth <= 768;
       const isNarrow = screenWidth <= 375;
@@ -5707,6 +5713,21 @@
       }
     }
 
+    // 让底部导航栏始终位于捕获输入栏上方（避免硬编码 bottom 值与实际输入栏高度不符导致重叠）
+    function syncBottomBars() {
+      const nav = document.querySelector('.mobile-bottom-nav');
+      const hero = document.querySelector('.hero-capture');
+      if (!nav) return;
+      // hero 是 position:fixed，offsetParent 恒为 null，不能用它判可见性。
+      // 改为：所在 section-dash 是否被隐藏 + 自身高度是否 >0。
+      const dashSection = document.getElementById('section-dash');
+      const dashVisible = dashSection && !dashSection.classList.contains('hidden');
+      const heroRect = hero ? hero.getBoundingClientRect() : null;
+      const heroVisible = dashVisible && heroRect && heroRect.height > 0;
+      const heroH = heroVisible ? Math.round(heroRect.height) : 0;
+      nav.style.bottom = heroH + 'px';
+    }
+
     window.addEventListener('resize', updateAdaptiveViewportLayout, { passive: true });
     window.addEventListener('orientationchange', () => {
       setTimeout(updateAdaptiveViewportLayout, 100);
@@ -5717,6 +5738,7 @@
 
     function initApp() {
       updateAdaptiveViewportLayout();
+      if (typeof syncBottomBars === 'function') setTimeout(syncBottomBars, 100);
       initAssetViewMode();
       loadDashboardAssetFlow();
       loadDashboardReminders();
