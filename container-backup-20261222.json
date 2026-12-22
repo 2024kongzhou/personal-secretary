@@ -1,0 +1,280 @@
+[
+    {
+        "Id": "e65c37a3c1e4702378ec9b31d05c6afb266f61a74c68b6c94222fb33c3fee9cd",
+        "Created": "2026-10-30T07:14:06.35752785Z",
+        "Path": "/init",
+        "Args": [
+            "python3",
+            "/app/server.py"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 242450,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-12-21T12:26:51.069594384Z",
+            "FinishedAt": "2026-12-21T12:26:50.889378027Z"
+        },
+        "Image": "sha256:f649ee2bf13aede5f822273c3dea95c63d98d6d3651d7394c1620b7034238aaf",
+        "ResolvConfPath": "/vol1/docker/containers/e65c37a3c1e4702378ec9b31d05c6afb266f61a74c68b6c94222fb33c3fee9cd/resolv.conf",
+        "HostnamePath": "/vol1/docker/containers/e65c37a3c1e4702378ec9b31d05c6afb266f61a74c68b6c94222fb33c3fee9cd/hostname",
+        "HostsPath": "/vol1/docker/containers/e65c37a3c1e4702378ec9b31d05c6afb266f61a74c68b6c94222fb33c3fee9cd/hosts",
+        "LogPath": "/vol1/docker/containers/e65c37a3c1e4702378ec9b31d05c6afb266f61a74c68b6c94222fb33c3fee9cd/e65c37a3c1e4702378ec9b31d05c6afb266f61a74c68b6c94222fb33c3fee9cd-json.log",
+        "Name": "/personal-secretary-api",
+        "RestartCount": 0,
+        "Driver": "overlay2",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "docker-default",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "/vol1/1000/personal-secretary/server.py:/app/server.py:ro",
+                "/vol1/1000/personal-secretary/web:/web:ro",
+                "/vol1/1000/personal-secretary/data:/data"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "json-file",
+                "Config": {
+                    "max-file": "5",
+                    "max-size": "100m"
+                }
+            },
+            "NetworkMode": "bridge",
+            "PortBindings": {
+                "8080/tcp": [
+                    {
+                        "HostIp": "",
+                        "HostPort": "18765"
+                    }
+                ]
+            },
+            "RestartPolicy": {
+                "Name": "unless-stopped",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": [],
+            "DnsOptions": [],
+            "DnsSearch": [],
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": [],
+            "BlkioDeviceReadBps": [],
+            "BlkioDeviceWriteBps": [],
+            "BlkioDeviceReadIOps": [],
+            "BlkioDeviceWriteIOps": [],
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": [],
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": [],
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware",
+                "/sys/devices/system/cpu/cpu0/thermal_throttle",
+                "/sys/devices/system/cpu/cpu1/thermal_throttle",
+                "/sys/devices/system/cpu/cpu2/thermal_throttle",
+                "/sys/devices/system/cpu/cpu3/thermal_throttle"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "GraphDriver": {
+            "Data": {
+                "ID": "e65c37a3c1e4702378ec9b31d05c6afb266f61a74c68b6c94222fb33c3fee9cd",
+                "LowerDir": "/vol1/docker/overlay2/03f70c9a921e7021438674dc376cc7b70daf0a2d0b38d196d53e88989479c6dc-init/diff:/vol1/docker/overlay2/d7d94cf3063112704047cfc93b89fb43ffefeea584e670b3c2071a34c132e2b0/diff:/vol1/docker/overlay2/8fb5d6165c6759a171aab0e960da9a261249b4fa27bf455dcebc3f7694b0acd3/diff:/vol1/docker/overlay2/ff7c0f1a42884664473148bb69d74b20f217c1d04d046026f67e0d7f0e13f70b/diff:/vol1/docker/overlay2/202a2fbaf420f0dc5657fa4115bf240321dba67cc58662d962b9c326f607c9f8/diff:/vol1/docker/overlay2/d3c38eac632910b5cc415f358c8f9036fa1c34eb7dd4173e21d83fb46b6c8ace/diff:/vol1/docker/overlay2/df577c92006eaf17fd2e42ca3b5066a6284ce146eb08391c32f40bcafe765626/diff:/vol1/docker/overlay2/d23e44ba9f7f793a985ff8d11c3d4cc5ea2ce9b8d9ffd7ba8dee288246500215/diff:/vol1/docker/overlay2/a9541d6855a39cded726a00fdcff2cf5b8ad59fe2b12386495f616db799d644e/diff:/vol1/docker/overlay2/96b7bddc7983762e679cf8aa7636e0b5aa46fd8b880f0b7de692ab448ff42398/diff:/vol1/docker/overlay2/ac8e8ac6557172d0fa5c2257bad091e1d098537d114fd80332000db75d16c9b1/diff:/vol1/docker/overlay2/dd01c03d16057f2a53ca4f1432615d9bd9e94381dea3eb5cb338d22b8ddca057/diff:/vol1/docker/overlay2/53fc42afa41b2f4251163053a0fd2cde6d109ca93f9d5739f5d864f4ece4807d/diff:/vol1/docker/overlay2/28ae07bbfb6ceee488dba1a4d1e707112cfe3331c18359e0b1dba6a5b46df5a9/diff:/vol1/docker/overlay2/3fac5cc868359a54f364b119621ef04c9d214245563be7d66fa5110b0b1f80a9/diff:/vol1/docker/overlay2/530a493207c66981b03e3f3b61abe26841ce1c61942908f644b4f506f44e86b0/diff:/vol1/docker/overlay2/ed180c2d1cb27b692ab4025d58c701e9bf36779bce64855f622731aa5e48a7af/diff:/vol1/docker/overlay2/a383504469d438369847ec5327227cf21ba1bf17b3f8c8502679c7df3344c9e9/diff:/vol1/docker/overlay2/5b68b30124e3aae07e0f5094fe95c001d6ce5b5abf400e01f7c26c5950300e6a/diff:/vol1/docker/overlay2/8f52c676da5823da29b5e28bbccf0fbfa1440cb4a6be25fa621fa4171ec90b34/diff:/vol1/docker/overlay2/07b4907006e4484f5c110539ad784ee6bbb356e853852e5eb28311cc6801ce10/diff:/vol1/docker/overlay2/360a46c8c58655b26ca293c4421568ab6576aae27e9a4230c8346f816237d892/diff:/vol1/docker/overlay2/f21249685592da68ce6a96629f261acb154a6895b48a2435531b5679d19464f3/diff",
+                "MergedDir": "/vol1/docker/overlay2/03f70c9a921e7021438674dc376cc7b70daf0a2d0b38d196d53e88989479c6dc/merged",
+                "UpperDir": "/vol1/docker/overlay2/03f70c9a921e7021438674dc376cc7b70daf0a2d0b38d196d53e88989479c6dc/diff",
+                "WorkDir": "/vol1/docker/overlay2/03f70c9a921e7021438674dc376cc7b70daf0a2d0b38d196d53e88989479c6dc/work"
+            },
+            "Name": "overlay2"
+        },
+        "Mounts": [
+            {
+                "Type": "bind",
+                "Source": "/vol1/1000/personal-secretary/server.py",
+                "Destination": "/app/server.py",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "bind",
+                "Source": "/vol1/1000/personal-secretary/data",
+                "Destination": "/data",
+                "Mode": "",
+                "RW": true,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "bind",
+                "Source": "/vol1/1000/personal-secretary/web",
+                "Destination": "/web",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            }
+        ],
+        "Config": {
+            "Hostname": "e65c37a3c1e4",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "ExposedPorts": {
+                "8080/tcp": {}
+            },
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "AI_API_URL=https://token.sensenova.cn/v1",
+                "AI_API_KEY=sk-dV2nfejK5qgI80r4c6F1h7b2j4A3l1M5k9P0o8N7DsGM",
+                "AI_MODEL=SenseChat-5",
+                "PORT=8080",
+                "SECRETARY_ROOT=/data",
+                "SECRETARY_WEB=/web",
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "S6_BEHAVIOUR_IF_STAGE2_FAILS=2",
+                "S6_CMD_WAIT_FOR_SERVICES_MAXTIME=0",
+                "S6_CMD_WAIT_FOR_SERVICES=1",
+                "S6_SERVICES_READYTIME=50",
+                "PIP_EXTRA_INDEX_URL=https://wheels.home-assistant.io/musllinux-index/",
+                "UV_EXTRA_INDEX_URL=https://wheels.home-assistant.io/musllinux-index/",
+                "S6_SERVICES_GRACETIME=240000",
+                "UV_SYSTEM_PYTHON=true",
+                "UV_NO_CACHE=true"
+            ],
+            "Cmd": [
+                "python3",
+                "/app/server.py"
+            ],
+            "Image": "homeassistant/home-assistant:2026.10.1",
+            "Volumes": null,
+            "WorkingDir": "/config",
+            "Entrypoint": [
+                "/init"
+            ],
+            "Labels": {
+                "io.hass.arch": "amd64",
+                "io.hass.base.arch": "amd64",
+                "io.hass.base.image": "ghcr.io/home-assistant/base:3.24",
+                "io.hass.base.name": "python",
+                "io.hass.base.version": "2026.06.1",
+                "io.hass.type": "core",
+                "io.hass.version": "2026.10.1",
+                "org.opencontainers.image.authors": "The Home Assistant Authors",
+                "org.opencontainers.image.created": "2026-10-10 16:18:59+00:00",
+                "org.opencontainers.image.description": "Open-source home automation platform running on Python 3",
+                "org.opencontainers.image.documentation": "https://www.home-assistant.io/docs/",
+                "org.opencontainers.image.licenses": "Apache-2.0",
+                "org.opencontainers.image.source": "https://github.com/home-assistant/core",
+                "org.opencontainers.image.title": "Home Assistant",
+                "org.opencontainers.image.url": "https://www.home-assistant.io/",
+                "org.opencontainers.image.version": "2026.10.1"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "4615175426a809859491293a23a1e4ca4cd71771b76ed2de216d06be27fe442c",
+            "SandboxKey": "/var/run/docker/netns/4615175426a8",
+            "Ports": {
+                "8080/tcp": [
+                    {
+                        "HostIp": "0.0.0.0",
+                        "HostPort": "18765"
+                    },
+                    {
+                        "HostIp": "::",
+                        "HostPort": "18765"
+                    }
+                ]
+            },
+            "Networks": {
+                "bridge": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "8aaf6c5a0e34af5c541186c626231e6d7272af3d4380354f1156424b87ad3b0e",
+                    "EndpointID": "2fd351851001a8e2288648f72d2b35aff2f4a487505b6d12c00e1f0524c617b8",
+                    "Gateway": "172.17.0.1",
+                    "IPAddress": "172.17.0.2",
+                    "MacAddress": "a2:d1:09:66:c0:ad",
+                    "IPPrefixLen": 16,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": null
+                }
+            }
+        }
+    }
+]

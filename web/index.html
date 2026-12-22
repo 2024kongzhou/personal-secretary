@@ -3731,7 +3731,14 @@
         .then(d => {
           if (d.ok) {
             document.getElementById('loginOverlay').style.display = 'none';
+            _authExpiredNotified = false; // 重置401标志，让后续真实失效仍能提示
             initApp();
+            // 关键修复：登录成功后补拉首页核心数据（initApp 不含这几项，否则会卡在"失败/离线"）
+            try { if (typeof switchNav === 'function') switchNav('dash'); } catch(e){}
+            try { if (typeof loadBriefing === 'function') loadBriefing(); } catch(e){}
+            try { if (typeof loadNasStatus === 'function') loadNasStatus(); } catch(e){}
+            try { if (typeof loadInsight === 'function') loadInsight(); } catch(e){}
+            try { if (typeof loadReview === 'function') loadReview(); } catch(e){}
           } else {
             localStorage.removeItem('xiaoya_token');
             localStorage.removeItem('xiaoya_token_expiry');
