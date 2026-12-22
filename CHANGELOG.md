@@ -4,6 +4,12 @@
 
 ---
 
+## [v0.9.12] - 2026-12-22
+### 修复 (Fixed)
+- **登录后首页数据不刷新**：`doLogin()` 成功后只调 `initApp()`，但该函数不含日报/NAS/洞察/复盘，导致这些接口在登录前的 401 失败后不再重试，首页卡在"日报获取失败 + NAS 离线"。修复：登录成功后显式补拉四个接口 + 重置 `_authExpiredNotified` 标志
+- **"我的"页无法滚动/底部卡片被遮挡**：`#section-mine` 误放在 `overflow:hidden` 的 `.app-main` 下、脱离 `.content-scroller` 滚动容器，内容（1005px）超出屏幕（667px）部分既看不到也滑不动。修复：将其移入滚动容器，与 `#section-dash` 同级
+- 已验证：iPhone SE(375×667) / iPhone 14(390×844) 两尺寸下 7 个标签页实测均零遮挡、可正常滚动
+
 ## [v0.9.11] - 2026-12-22
 ### 架构 (Architecture)
 - **独立 Docker 镜像**：此前容器误借用 `homeassistant/home-assistant` 镜像当 Python 环境运行（借壳运行），现改为专用 `python:3.12-slim` + 必要依赖（cryptography、cbor2），新增 `Dockerfile`
