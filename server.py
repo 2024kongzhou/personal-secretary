@@ -806,18 +806,37 @@ def analyze(record):
 
     if ai_cfg.get("enabled") and ai_cfg.get("key") and text:
         try:
-            prompt = f"分析此文本并输出严格JSON：candidate_labels[{{\"destination\",\"confidence\",\"reason\"}}], candidate_fields{{\"amount\",\"merchant\",\"direction\",\"payment_method\"}}, evidence[], uncertainties[]。分类只能从：A工地、随想、记账、inbox选。\n输入：{text}"
+            prompt = f"""你是「小雅」工作台的分类器。用户是山东滨州做窗帘/墙布/墙面饰面的装修老板。
+
+把下面这条内容分类到【A工地】【随想】【记账】【inbox】之一，只输出JSON。
+
+分类规则（按优先级）：
+- 记账：提到钱、金额、付款、收款、转账、发票、报销、买了什么花了多少 → 记账
+- A工地：提到客户、量尺、施工、安装、送货、样品、报价、工地、项目名、上门、窗帘/墙布/墙面相关的具体工作 → A工地
+- 随想：灵感、想法、随笔、感慨、不是具体任务的记录 → 随想
+- inbox：以上都不明显、需要人工再看 → inbox
+
+重要：带时间地点的工作安排（如"明天9点去某地量尺寸"）属于 A工地，不要因为它像日程就丢进 inbox。
+
+输出格式：
+{{"candidate_labels":[{{"destination":"分类名","confidence":"high/medium/low","reason":"简短理由"}}],"candidate_fields":{{"amount":"","merchant":"","direction":"","payment_method":""}},"evidence":[],"uncertainties":[]}}
+
+只输出JSON，不要解释。内容：{text}"""
             payload = json.dumps({
                 "model": ai_cfg.get("model", "SenseChat-5"),
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.1
+                "messages": [
+                    {"role": "system", "content": "你是文本分类器。直接输出JSON，不要任何思考过程或解释文字。confidence用high/medium/low三个词。"},
+                    {"role": "user", "content": prompt}
+                ],
+                "temperature": 0.1,
+                "max_tokens": 2000
             }).encode()
             req = urllib.request.Request(
                 f"{ai_cfg.get('url')}/chat/completions",
                 data=payload,
                 headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"}
             )
-            with urllib.request.urlopen(req, timeout=8) as r:
+            with urllib.request.urlopen(req, timeout=30) as r:
                 res = json.loads(r.read().decode())
                 content = res["choices"][0]["message"]["content"].strip()
                 content = re.sub(r"^```(?:json)?\s*", "", content)
@@ -941,7 +960,8 @@ def _generate_insight():
             payload = json.dumps({
                 "model": ai_cfg.get("model", "SenseChat-5"),
                 "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.6
+                "temperature": 0.6,
+                "max_tokens": 2000
             }).encode()
             req = urllib.request.Request(
                 f"{ai_cfg.get('url')}/chat/completions",
@@ -1008,7 +1028,8 @@ def _generate_review(done_tasks=None):
             payload = json.dumps({
                 "model": ai_cfg.get("model", "SenseChat-5"),
                 "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.7
+                "temperature": 0.7,
+                "max_tokens": 2000
             }).encode()
             req = urllib.request.Request(
                 f"{ai_cfg.get('url')}/chat/completions",
@@ -1081,6 +1102,12 @@ def auto_file_record(record, rpath=None):
                 break
 
     if not target:
+        # 置信度不够，留在 inbox，但把分析结果写回磁盘（便于人工确认时直接看）
+        if rpath is not None:
+            try:
+                rpath.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+            except Exception as e:
+                logger.error(f"auto-file 写回分析失败: {e}")
         return ("skipped", "inbox")
 
     # 落盘到目标文件夹
@@ -1120,7 +1147,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.12"
+    server_version = "PersonalSecretary/0.9.13"
 
     def log_message(self, fmt, *args):
         return
@@ -1217,7 +1244,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.12", "capture": "L0",
+                    "version": "0.9.13", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1324,7 +1351,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.12",
+                    "version": "0.9.13",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -1424,7 +1451,8 @@ class Handler(BaseHTTPRequestHandler):
                 payload = json.dumps({
                     "model": ai_cfg.get("model", "sensenova-6.8-flash-lite"),
                     "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.3
+                    "temperature": 0.3,
+                    "max_tokens": 2000
                 }).encode()
                 req = urllib.request.Request(
                     f"{ai_cfg.get('url')}/chat/completions",

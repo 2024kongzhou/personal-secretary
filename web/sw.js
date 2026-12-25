@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.4.6-minefix';
+const CACHE_NAME = 'xiaoya-v2.4.7-autoclassify';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
