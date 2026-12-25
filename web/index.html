@@ -4475,9 +4475,21 @@
         document.getElementById('modalDisplayTitle').innerText = '查看详情';
 
         const timeStr = r.received_at ? r.received_at.replace('T', ' ').substring(0, 19) : '-';
+        let locMeta = '';
+        if (r.location && r.location.lat != null && r.location.lon != null) {
+          const lbl = (r.location.label || '').trim() || `${r.location.lat}, ${r.location.lon}`;
+          locMeta = `<span><a href="https://uri.amap.com/marker?position=${r.location.lon},${r.location.lat}&name=${encodeURIComponent(r.original_text || '拍摄地点')}" target="_blank" style="color:var(--primary-color);text-decoration:none;"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> 拍摄地: <b>${lbl}</b></a></span>`;
+        }
+        let camMeta = '';
+        if (r.exif && (r.exif.model || r.exif.make)) {
+          const cam = [r.exif.make, r.exif.model].filter(Boolean).join(' ');
+          const shot = r.exif.datetime ? r.exif.datetime.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3') : '';
+          camMeta = `<span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> ${cam}${shot ? ' · 拍摄 ' + shot : ''}</span>`;
+        }
         document.getElementById('modalMetaBar').innerHTML = `
           <span><span style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span> 创建: ${timeStr}</span>
           <span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> 归属: <b>${r.route || '随想'}</b></span>
+          ${locMeta}${camMeta}
         `;
 
         let content = r.original_text || '(多媒体原件存档)';
@@ -4680,6 +4692,14 @@
       const timeStr = r.received_at ? r.received_at.substring(5, 16).replace('T', ' ') : '';
       const titleStr = content.length > 20 ? content.substring(0, 20) + '...' : content;
 
+      // 定位徽标：照片 EXIF 有 GPS 才显示，点击打开地图
+      let locBadge = '';
+      if (r.location && r.location.lat != null && r.location.lon != null) {
+        const la = r.location.lat, lo = r.location.lon;
+        const locLabel = (r.location.label && r.location.label.trim()) ? r.location.label : `${la}, ${lo}`;
+        locBadge = `<a href="https://uri.amap.com/marker?position=${lo},${la}&name=${encodeURIComponent(r.original_text || '拍摄地点')}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px;color:var(--primary-color);text-decoration:none;display:inline-flex;align-items:center;gap:3px;margin-left:8px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> ${locLabel}</a>`;
+      }
+
       return `
         <div class="note-card" onclick="openNoteDetailModal('${r.id}')">
           <div>
@@ -4690,7 +4710,7 @@
             <div class="note-preview">${highlighted}</div>
           </div>
           <div class="note-footer">
-            <span class="note-time"><span style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${timeStr}</span> ${fileBadge}</span>
+            <span class="note-time"><span style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${timeStr}</span> ${fileBadge}${locBadge}</span>
             <div style="font-size:11px;color:var(--text-muted);">${metaInfo || '点击查看/编辑'}</div>
           </div>
         </div>

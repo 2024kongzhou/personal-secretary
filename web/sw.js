@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.6.0-push-photo-chart';
+const CACHE_NAME = 'xiaoya-v2.7.0-exif-geo';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

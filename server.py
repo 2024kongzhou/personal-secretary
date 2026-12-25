@@ -17,6 +17,7 @@ import uuid
 import urllib.request
 import urllib.error
 import urllib.parse
+import struct
 import hmac
 import logging
 import subprocess
@@ -730,6 +731,27 @@ def write_record(route, text, filename=None, content_type=None, raw_path=None, f
         "files": attached_files,
         "processing": {"state": "captured", "level": "L0", "derived": False},
     }
+    # 照片自动读 EXIF：GPS 定位、拍摄时间、机型
+    exif = {}
+    for af in attached_files:
+        p = af.get("path") or ""
+        if re.search(r"\.(jpg|jpeg)$", p, re.I):
+            try:
+                exif = _read_exif(DATA_DIR / p)
+            except Exception as e:
+                logger.warning(f"EXIF 解析失败 {p}: {e}")
+            if exif:
+                break
+    if exif:
+        record["exif"] = exif
+        if exif.get("lat") is not None and exif.get("lon") is not None:
+            addr = _reverse_geocode(exif["lat"], exif["lon"])
+            record["location"] = {
+                "lat": exif["lat"],
+                "lon": exif["lon"],
+                "address": addr,
+                "label": addr or f"{exif['lat']}, {exif['lon']}",
+            }
     (folder / f"{record_id}.json").write_text(
         json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
     logger.info(f"记录创建: {record_id} route={route}")
@@ -802,6 +824,135 @@ def analyze_with_rules(record):
         "evidence": evidence,
         "uncertainties": uncertainties,
     }
+
+def _read_exif(img_path):
+    """纯 Python 解析 JPEG EXIF：GPS 经纬度、拍摄时间、机型。零依赖。"""
+    try:
+        with open(img_path, 'rb') as f:
+            data = f.read()
+    except Exception:
+        return {}
+    if len(data) < 4 or data[0:2] != b'\xff\xd8':
+        return {}
+    i = 2
+    exif = None
+    while i + 4 <= len(data):
+        if data[i] != 0xFF:
+            break
+        marker = data[i + 1]
+        if marker in (0xD8, 0xD9):
+            i += 2
+            continue
+        seg_len = struct.unpack('>H', data[i + 2:i + 4])[0]
+        if marker == 0xE1 and data[i + 4:i + 9] == b'Exif\x00':
+            exif = data[i + 10:i + 2 + seg_len]
+            break
+        if marker == 0xDA:
+            break
+        i += 2 + seg_len
+    if not exif or len(exif) < 8:
+        return {}
+    if exif[0:2] == b'II':
+        en = '<'
+    elif exif[0:2] == b'MM':
+        en = '>'
+    else:
+        return {}
+    ifd0_off = struct.unpack(en + 'I', exif[4:8])[0]
+
+    def read_ifd(off):
+        out = {}
+        if off + 2 > len(exif):
+            return out
+        cnt = struct.unpack(en + 'H', exif[off:off + 2])[0]
+        p = off + 2
+        for _ in range(cnt):
+            if p + 12 > len(exif):
+                break
+            tag, typ, n = struct.unpack(en + 'HHI', exif[p:p + 8])
+            out[tag] = (typ, n, p + 8)
+            p += 12
+        return out
+
+    def raw(typ, n, val_off):
+        sizes = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8}
+        size = sizes.get(typ, 1) * n
+        if size <= 4:
+            return exif[val_off:val_off + size]
+        off = struct.unpack(en + 'I', exif[val_off:val_off + 4])[0]
+        return exif[off:off + size]
+
+    def get_str(typ, n, val_off):
+        return raw(typ, n, val_off).split(b'\x00')[0].decode('ascii', 'ignore').strip()
+
+    def get_rationals(typ, n, val_off):
+        b = raw(typ, n, val_off)
+        vals = []
+        for k in range(n):
+            num = struct.unpack(en + 'I', b[k * 8:k * 8 + 4])[0]
+            den = struct.unpack(en + 'I', b[k * 8 + 4:k * 8 + 8])[0]
+            vals.append(num / den if den else 0.0)
+        return vals
+
+    ifd0 = read_ifd(ifd0_off)
+    result = {}
+    if 0x010F in ifd0:
+        result['make'] = get_str(*ifd0[0x010F])
+    if 0x0110 in ifd0:
+        result['model'] = get_str(*ifd0[0x0110])
+    if 0x8769 in ifd0:
+        t, n, o = ifd0[0x8769]
+        sub_off = struct.unpack(en + 'I', exif[o:o + 4])[0]
+        sub = read_ifd(sub_off)
+        if 0x9003 in sub:
+            result['datetime'] = get_str(*sub[0x9003])
+    if 0x8825 in ifd0:
+        t, n, o = ifd0[0x8825]
+        gps_off = struct.unpack(en + 'I', exif[o:o + 4])[0]
+        gps = read_ifd(gps_off)
+        lat = lon = None
+        lat_ref = lon_ref = ''
+        if 0x0001 in gps:
+            lat_ref = get_str(*gps[0x0001])
+        if 0x0002 in gps:
+            r = get_rationals(*gps[0x0002])
+            if len(r) >= 3:
+                lat = r[0] + r[1] / 60.0 + r[2] / 3600.0
+        if 0x0003 in gps:
+            lon_ref = get_str(*gps[0x0003])
+        if 0x0004 in gps:
+            r = get_rationals(*gps[0x0004])
+            if len(r) >= 3:
+                lon = r[0] + r[1] / 60.0 + r[2] / 3600.0
+        if lat is not None and lon is not None:
+            if lat_ref.upper().startswith('S'):
+                lat = -lat
+            if lon_ref.upper().startswith('W'):
+                lon = -lon
+            result['lat'] = round(lat, 6)
+            result['lon'] = round(lon, 6)
+    return result
+
+
+def _reverse_geocode(lat, lon):
+    """坐标→中文地址（BigDataCloud 免key）。失败返回空串。"""
+    try:
+        url = (f"https://api.bigdatacloud.net/data/reverse-geocode-client"
+               f"?latitude={lat}&longitude={lon}&localityLanguage=zh")
+        req = urllib.request.Request(url, headers={"User-Agent": "XiaoyaAssistant/1.0"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            d = json.loads(r.read().decode())
+        parts = []
+        prov = (d.get("principalSubdivision") or "").replace("山東省", "山东省")
+        city = d.get("city") or ""
+        loc = d.get("locality") or ""
+        for x in (prov, city, loc):
+            if x and x not in parts:
+                parts.append(x)
+        return "".join(parts)
+    except Exception:
+        return ""
+
 
 def _record_image(record):
     """返回记录里第一张图片的绝对路径(Path)，无图返回 None。"""
@@ -1315,7 +1466,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.17"
+    server_version = "PersonalSecretary/0.9.18"
 
     def log_message(self, fmt, *args):
         return
@@ -1482,7 +1633,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.17", "capture": "L0",
+                    "version": "0.9.18", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1589,7 +1740,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.17",
+                    "version": "0.9.18",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
