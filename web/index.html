@@ -4999,39 +4999,71 @@
         if (!d.ok) return toast('保存失败');
         qcCurrentRecordId = d.record.id;
 
-        toast('AI 分析中…');
-        const aRes = await fetch(`/api/records/${qcCurrentRecordId}/analyze`, { method: 'POST' });
-        const aData = await aRes.json();
-        const r = aData.record;
+        toast('AI 正在分拣…');
+        // 后台捕获时已触发自动归档，这里轮询等结果，不再重复调 AI
+        let r = d.record;
+        for (let i = 0; i < 12; i++) {
+          await new Promise(res => setTimeout(res, 1500));
+          try {
+            const gRes = await fetch(`/api/records/${qcCurrentRecordId}`);
+            const gData = await gRes.json();
+            if (gData.ok) r = gData.record;
+          } catch(e) {}
+          const st = (r.review || {}).state;
+          // 已归档 或 已有分析结果（低置信度留在inbox）→ 停止等待
+          if (st === 'auto_filed' || (r.analysis && (r.analysis.candidate_labels || []).length)) break;
+        }
+
+        const reviewState = (r.review || {}).state;
+        const finalRoute = r.route || 'inbox';
+        const labels = (r.analysis || {}).candidate_labels || [];
 
         let html = '';
-        const labels = r.analysis.candidate_labels || [];
-        labels.forEach(l => {
-          html += `<div style="margin-bottom:4px;">• <b>${l.destination}</b> <span style="color:var(--text-muted);font-size:11px;">(${l.confidence})</span> ${l.reason ? '— '+l.reason : ''}</div>`;
-        });
-        if (r.analysis.evidence && r.analysis.evidence.length) {
-          html += `<div style="color:var(--text-muted);font-size:11.5px;margin-top:6px;">依据：${r.analysis.evidence.join('；')}</div>`;
+        if (reviewState === 'auto_filed') {
+          // 已自动归档：直接告诉用户结果，不用再点
+          html = `<div style="color:var(--primary-color);font-weight:600;font-size:14px;">✓ 已自动归档到【${finalRoute}】</div>`;
+          const top = labels[0];
+          if (top && top.reason) html += `<div style="color:var(--text-muted);font-size:11.5px;margin-top:6px;">判断依据：${top.reason}</div>`;
+          document.getElementById('qcResultBody').innerHTML = html;
+          const btns = document.getElementById('qcConfirmButtons');
+          btns.innerHTML = '';
+          // 给一个"改到别处"的兜底，避免分错没救
+          ['A工地','随想','记账','inbox'].filter(x => x !== finalRoute).forEach(dest => {
+            const b = document.createElement('button');
+            b.className = 'btn btn-secondary'; b.style.fontSize = '12px';
+            b.innerText = `改到${dest}`;
+            b.onclick = () => qcConfirmArchive(dest);
+            btns.appendChild(b);
+          });
+          const okBtn = document.createElement('button');
+          okBtn.className = 'btn btn-primary'; okBtn.style.fontSize = '12.5px';
+          okBtn.innerText = '好的';
+          okBtn.onclick = () => { closeQuickCapture(); if (typeof loadDashboardKpis === 'function') loadDashboardKpis(); };
+          btns.appendChild(okBtn);
+          if (typeof loadDashboardKpis === 'function') loadDashboardKpis();
+        } else {
+          // 没归档（置信度低）：让用户选
+          html = `<div style="color:var(--text-muted);font-size:12.5px;margin-bottom:6px;">AI 不确定，你选一个：</div>`;
+          labels.forEach(l => {
+            html += `<div style="margin-bottom:4px;">• <b>${l.destination}</b> <span style="color:var(--text-muted);font-size:11px;">(${l.confidence})</span> ${l.reason ? '— '+l.reason : ''}</div>`;
+          });
+          if (!labels.length) html = '<div style="color:var(--text-muted);">AI 未能明确分类，建议留存收件箱</div>';
+          document.getElementById('qcResultBody').innerHTML = html;
+          const btns = document.getElementById('qcConfirmButtons');
+          btns.innerHTML = '';
+          labels.forEach(l => {
+            const b = document.createElement('button');
+            b.className = 'btn btn-primary'; b.style.fontSize = '12.5px';
+            b.innerText = `归档到 ${l.destination}`;
+            b.onclick = () => qcConfirmArchive(l.destination);
+            btns.appendChild(b);
+          });
+          const keep = document.createElement('button');
+          keep.className = 'btn btn-secondary'; keep.style.fontSize = '12.5px';
+          keep.innerText = '留存收件箱';
+          keep.onclick = () => { toast('已留在收件箱'); closeQuickCapture(); };
+          btns.appendChild(keep);
         }
-        if (!labels.length) html = '<div style="color:var(--text-muted);">AI 未能明确分类，建议留存收件箱</div>';
-        document.getElementById('qcResultBody').innerHTML = html;
-
-        const btns = document.getElementById('qcConfirmButtons');
-        btns.innerHTML = '';
-        labels.forEach(l => {
-          const b = document.createElement('button');
-          b.className = 'btn btn-primary';
-          b.style.fontSize = '12.5px';
-          b.innerText = `归档到 ${l.destination}`;
-          b.onclick = () => qcConfirmArchive(l.destination);
-          btns.appendChild(b);
-        });
-        const keep = document.createElement('button');
-        keep.className = 'btn btn-secondary';
-        keep.style.fontSize = '12.5px';
-        keep.innerText = '留存收件箱';
-        keep.onclick = () => { toast('已留在收件箱'); closeQuickCapture(); };
-        btns.appendChild(keep);
-
         document.getElementById('qcResult').classList.remove('hidden');
       } catch (e) {
         toast('处理异常: ' + e.message);

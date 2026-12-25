@@ -1147,7 +1147,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.13"
+    server_version = "PersonalSecretary/0.9.14"
 
     def log_message(self, fmt, *args):
         return
@@ -1233,6 +1233,12 @@ class Handler(BaseHTTPRequestHandler):
                 alist = cfg.get("account_categories", ["日常餐饮", "差旅交通", "工程采购", "办公开销"])
                 return self.send_json(200, {"ok": True, "categories": alist})
 
+            m = re.fullmatch(r"/api/records/([^/]+)", path)
+            if m:
+                rpath, record = find_record(m.group(1))
+                if not record:
+                    return self.send_json(404, {"ok": False, "error": "record not found"})
+                return self.send_json(200, {"ok": True, "record": record})
             if path == "/api/projects":
                 cfg = load_config()
                 plist = cfg.get("project_list", ["A工地"])
@@ -1244,7 +1250,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.13", "capture": "L0",
+                    "version": "0.9.14", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1351,7 +1357,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.13",
+                    "version": "0.9.14",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
