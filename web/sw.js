@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.5.0-bak-money-proj';
+const CACHE_NAME = 'xiaoya-v2.6.0-push-photo-chart';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

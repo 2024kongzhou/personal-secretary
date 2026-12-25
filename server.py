@@ -16,6 +16,7 @@ import shutil
 import uuid
 import urllib.request
 import urllib.error
+import urllib.parse
 import hmac
 import logging
 import subprocess
@@ -579,6 +580,12 @@ DEFAULT_CONFIG = {
         "username": "",
         "password": "",
         "encrypt": True
+    },
+    "push": {
+        "enabled": False,
+        "channel": "wecom",       # wecom=企业微信机器人 / serverchan=Server酱 / bark=Bark / webhook=通用
+        "webhook": "",
+        "bark_key": ""
     }
 }
 
@@ -796,6 +803,40 @@ def analyze_with_rules(record):
         "uncertainties": uncertainties,
     }
 
+def _record_image(record):
+    """返回记录里第一张图片的绝对路径(Path)，无图返回 None。"""
+    try:
+        files = record.get("files") or []
+        for f in files:
+            p = f.get("path") if isinstance(f, dict) else None
+            if p and re.search(r"\.(jpg|jpeg|png|webp)$", p, re.I):
+                fp = DATA_DIR / p
+                if fp.is_file():
+                    return fp
+        rf = record.get("raw_file")
+        if rf and re.search(r"\.(jpg|jpeg|png|webp)$", rf, re.I):
+            fp = DATA_DIR / rf
+            if fp.is_file():
+                return fp
+    except Exception:
+        pass
+    return None
+
+
+def _img_data_url(path):
+    """把本地图片转成 data URL，供视觉模型读取。超大图跳过。"""
+    try:
+        if path.stat().st_size > 8 * 1024 * 1024:  # 超8MB不传
+            return None
+        ext = path.suffix.lower().lstrip(".")
+        mime = {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "webp": "webp"}.get(ext, "jpeg")
+        import base64
+        b64 = base64.b64encode(path.read_bytes()).decode()
+        return f"data:image/{mime};base64,{b64}"
+    except Exception:
+        return None
+
+
 def analyze(record):
     cfg = load_config()
     text = record.get("original_text", "")
@@ -804,7 +845,7 @@ def analyze(record):
     ai_result = None
     model_used = "rules-v0"
 
-    if ai_cfg.get("enabled") and ai_cfg.get("key") and text:
+    if ai_cfg.get("enabled") and ai_cfg.get("key") and (text or _record_image(record)):
         try:
             prompt = f"""你是「小雅」工作台的分类器。用户是山东滨州做窗帘/墙布/墙面饰面的装修老板。
 
@@ -828,11 +869,21 @@ def analyze(record):
 {{"candidate_labels":[{{"destination":"分类名","confidence":"high/medium/low","reason":"简短理由"}}],"candidate_fields":{{"amount":"","merchant":"","direction":"","payment_method":"","due_time":""}},"evidence":[],"uncertainties":[]}}
 
 只输出JSON，不要解释。内容：{text}"""
+            # 构造 user content：有图则多模态（文本+图片），无图则纯文本
+            _img = _record_image(record)
+            _img_url = _img_data_url(_img) if _img else None
+            if _img_url:
+                user_content = [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": _img_url}}
+                ]
+            else:
+                user_content = prompt
             payload = json.dumps({
                 "model": ai_cfg.get("model", "SenseChat-5"),
                 "messages": [
-                    {"role": "system", "content": "你是文本分类器。直接输出JSON，不要任何思考过程或解释文字。confidence用high/medium/low三个词。"},
-                    {"role": "user", "content": prompt}
+                    {"role": "system", "content": "你是文本分类器。直接输出JSON，不要任何思考过程或解释文字。confidence用high/medium/low三个词。如果是图片，先看清图片内容（是窗帘/墙布/墙面/工地照片/票据/样品等），再按规则分类。"},
+                    {"role": "user", "content": user_content}
                 ],
                 "temperature": 0.1,
                 "max_tokens": 2000
@@ -1143,6 +1194,77 @@ def auto_file_record(record, rpath=None):
         return ("error", target)
 
 
+def _push_send(title, body):
+    """向配置的推送渠道发送一条消息。返回 (ok, detail)。"""
+    cfg = load_config()
+    push = cfg.get("push", {}) or {}
+    if not push.get("enabled"):
+        return (False, "推送未启用")
+    channel = (push.get("channel") or "wecom").strip()
+    try:
+        if channel == "wecom":
+            url = push.get("webhook", "").strip()
+            if not url:
+                return (False, "企业微信webhook为空")
+            data = json.dumps({"msgtype": "text", "text": {"content": f"{title}\n{body}"}}).encode()
+            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=10)
+            return (True, "wecom ok")
+        elif channel == "serverchan":
+            key = push.get("webhook", "").strip()  # 存 SCT key
+            if not key:
+                return (False, "Server酱key为空")
+            qs = urllib.parse.urlencode({"title": title, "desp": body})
+            url = f"https://sctapi.ftqq.com/{key}.send?{qs}"
+            urllib.request.urlopen(url, timeout=10)
+            return (True, "serverchan ok")
+        elif channel == "bark":
+            key = (push.get("bark_key") or push.get("webhook") or "").strip()
+            if not key:
+                return (False, "Bark key为空")
+            url = f"https://api.day.app/{key}/{urllib.parse.quote(title)}/{urllib.parse.quote(body)}"
+            urllib.request.urlopen(url, timeout=10)
+            return (True, "bark ok")
+        else:  # webhook 通用
+            url = push.get("webhook", "").strip()
+            if not url:
+                return (False, "webhook为空")
+            data = json.dumps({"title": title, "body": body}).encode()
+            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=10)
+            return (True, "webhook ok")
+    except Exception as e:
+        return (False, f"推送失败: {e}")
+
+
+def _reminder_watcher():
+    """后台线程：每60秒检查到期未完成提醒，到点推送（服务端推送，不依赖浏览器开着）。"""
+    notified = set()
+    while True:
+        try:
+            items = load_reminders()
+            now = datetime.now()
+            for it in items:
+                if not isinstance(it, dict) or it.get("done"):
+                    continue
+                rid = it.get("id", "")
+                due = (it.get("due_time") or "").strip()
+                if not due or rid in notified:
+                    continue
+                try:
+                    t = datetime.strptime(due.replace(" ", "T")[:16], "%Y-%m-%dT%H:%M")
+                except Exception:
+                    continue
+                # 到点且未推送
+                if t <= now:
+                    ok, detail = _push_send("⏰ 小雅待办到点", f"{it.get('content','')}\n截止 {due}")
+                    notified.add(rid)
+                    logger.info(f"提醒推送[{rid[:12]}]: {ok} {detail}")
+        except Exception as e:
+            logger.warning(f"提醒watch异常: {e}")
+        time.sleep(60)
+
+
 def _auto_create_reminder(record, target):
     """根据记录分析里的 due_time 自动创建一条待办提醒。已有提醒不重复创建。"""
     analysis = record.get("analysis") or {}
@@ -1193,7 +1315,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.16"
+    server_version = "PersonalSecretary/0.9.17"
 
     def log_message(self, fmt, *args):
         return
@@ -1360,7 +1482,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.16", "capture": "L0",
+                    "version": "0.9.17", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1467,7 +1589,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.16",
+                    "version": "0.9.17",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -1894,11 +2016,35 @@ class Handler(BaseHTTPRequestHandler):
                             cfg["ai"]["enabled"] = new_cfg["ai"]["enabled"]
                     if "webdav" in new_cfg:
                         cfg["webdav"].update(new_cfg["webdav"])
+                    if "push" in new_cfg:
+                        cfg.setdefault("push", {}).update(new_cfg["push"])
                     save_config(cfg)
                     logger.info("配置已更新")
                     return self.send_json(200, {"ok": True, "message": "配置已保存生效", "config": cfg})
                 except Exception as e:
                     return self.send_json(400, {"ok": False, "error": str(e)})
+
+            if path == "/api/push-test":
+                length = int(self.headers.get("Content-Length", "0"))
+                try:
+                    if length:
+                        body = json.loads(self.rfile.read(length).decode("utf-8"))
+                        # 允许直接带配置测试（未保存时）
+                        if body.get("channel") or body.get("webhook"):
+                            cfg = load_config()
+                            cfg.setdefault("push", {})
+                            if body.get("channel"):
+                                cfg["push"]["channel"] = body["channel"]
+                            if body.get("webhook"):
+                                cfg["push"]["webhook"] = body["webhook"]
+                            if body.get("bark_key"):
+                                cfg["push"]["bark_key"] = body["bark_key"]
+                            cfg["push"]["enabled"] = True
+                            save_config(cfg)
+                    ok, detail = _push_send("小雅推送测试", "这是一条测试消息，收到说明推送配置成功。")
+                    return self.send_json(200, {"ok": ok, "detail": detail})
+                except Exception as e:
+                    return self.send_json(500, {"ok": False, "error": str(e)})
 
             m = re.fullmatch(r"/api/records/([^/]+)/analyze", path)
             if m:
@@ -2104,4 +2250,7 @@ for p in CONFIG.get("paths", {}).values():
 
 port = int(os.environ.get("PORT", "8080"))
 logger.info(f"服务启动，端口: {port}，认证: {'启用' if AUTH_TOKEN else '禁用'}")
+# 启动提醒推送后台线程（服务端定时检查，关掉浏览器也能推）
+threading.Thread(target=_reminder_watcher, daemon=True).start()
+logger.info("提醒推送线程已启动")
 ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
