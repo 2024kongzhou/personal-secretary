@@ -1193,7 +1193,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.15"
+    server_version = "PersonalSecretary/0.9.16"
 
     def log_message(self, fmt, *args):
         return
@@ -1285,6 +1285,70 @@ class Handler(BaseHTTPRequestHandler):
                 if not record:
                     return self.send_json(404, {"ok": False, "error": "record not found"})
                 return self.send_json(200, {"ok": True, "record": record})
+
+            if path == "/api/accounting-summary":
+                # 记账汇总：按月/分类/方向统计。金额在 analysis.candidate_fields
+                from collections import defaultdict
+                qs = parse_qs(parsed.query)
+                month_filter = qs.get("month", [""])[0]  # YYYY-MM，空=全部
+                rows = []
+                adir = DATA_DIR / "accounting"
+                if adir.is_dir():
+                    for fp in adir.glob("*.json"):
+                        try:
+                            d = json.loads(fp.read_text(encoding="utf-8"))
+                        except Exception:
+                            continue
+                        cf = ((d.get("analysis") or {}).get("candidate_fields") or {})
+                        amt_raw = cf.get("amount")
+                        try:
+                            amt = float(amt_raw) if amt_raw not in (None, "", "null") else 0.0
+                        except (ValueError, TypeError):
+                            amt = 0.0
+                        if amt <= 0:
+                            continue
+                        received = d.get("received_at", "") or ""
+                        month = received[:7]  # YYYY-MM
+                        if month_filter and month != month_filter:
+                            continue
+                        direction = (cf.get("direction") or "expense").lower()
+                        rows.append({
+                            "id": d.get("id"),
+                            "month": month,
+                            "amount": amt,
+                            "direction": direction,
+                            "merchant": cf.get("merchant") or "",
+                            "payment_method": cf.get("payment_method") or "",
+                            "text": (d.get("original_text") or "")[:60],
+                        })
+                total_income = sum(r["amount"] for r in rows if r["direction"] == "income")
+                total_expense = sum(r["amount"] for r in rows if r["direction"] != "income")
+                by_month = defaultdict(lambda: {"income": 0.0, "expense": 0.0, "count": 0})
+                for r in rows:
+                    m2 = by_month[r["month"]]
+                    if r["direction"] == "income":
+                        m2["income"] += r["amount"]
+                    else:
+                        m2["expense"] += r["amount"]
+                    m2["count"] += 1
+                by_pay = defaultdict(float)
+                for r in rows:
+                    if r["direction"] != "income":
+                        by_pay[r["payment_method"] or "未标注"] += r["amount"]
+                months = [
+                    {"month": k, "income": round(v["income"], 2), "expense": round(v["expense"], 2), "count": v["count"]}
+                    for k, v in sorted(by_month.items(), reverse=True)
+                ]
+                pay_list = [{"method": k, "amount": round(v, 2)} for k, v in sorted(by_pay.items(), key=lambda x: -x[1])]
+                return self.send_json(200, {
+                    "ok": True,
+                    "count": len(rows),
+                    "total_income": round(total_income, 2),
+                    "total_expense": round(total_expense, 2),
+                    "balance": round(total_income - total_expense, 2),
+                    "by_month": months,
+                    "by_payment": pay_list,
+                })
             if path == "/api/projects":
                 cfg = load_config()
                 plist = cfg.get("project_list", ["A工地"])
@@ -1296,7 +1360,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.15", "capture": "L0",
+                    "version": "0.9.16", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1403,7 +1467,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.15",
+                    "version": "0.9.16",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],

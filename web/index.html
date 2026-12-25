@@ -2337,6 +2337,21 @@
 
           <!-- 3. 记账凭证 (Money) -->
           <div id="section-money" class="hidden">
+            <!-- 记账月度汇总卡：本月收支/结余/分类 -->
+            <div class="note-card" id="moneySummaryCard" style="cursor:default;margin-bottom:16px;">
+              <div class="note-card-header">
+                <div>
+                  <div class="note-title">收支汇总</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="moneySummaryRange">全部记录</div>
+                </div>
+                <select id="moneySummaryMonth" class="select-box" style="max-width:130px;font-size:12px;" onchange="loadMoneySummary()">
+                  <option value="">全部</option>
+                </select>
+              </div>
+              <div id="moneySummaryBody" style="margin-top:6px;">
+                <div style="color:var(--text-muted);font-size:12px;">正在统计…</div>
+              </div>
+            </div>
             <div class="note-card" style="cursor:default;">
               <div class="note-card-header">
                 <div>
@@ -2496,6 +2511,19 @@
             </div>
 
             <div style="margin-top:20px;">
+              <!-- 项目档案概览卡：记录数/照片数/进度/往来账 -->
+              <div class="note-card" id="projOverviewCard" style="cursor:default;margin-bottom:16px;">
+                <div class="note-card-header">
+                  <div>
+                    <div class="note-title" id="projOverviewTitle">项目档案概览</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">照片 / 进度 / 往来账 一屏掌握</div>
+                  </div>
+                  <button class="btn-pill" onclick="loadProjectOverview()">刷新</button>
+                </div>
+                <div id="projOverviewBody" style="margin-top:6px;">
+                  <div style="color:var(--text-muted);font-size:12px;">选择项目后查看概览</div>
+                </div>
+              </div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
                 <h3 style="font-size:15px;font-weight:700;" id="projectArchiveHeader">项目专属档案库</h3>
               </div>
@@ -3190,8 +3218,9 @@
       if (key === 'proj') {
         loadProjects();
         if (currentSelectedProject) loadByRoute(currentSelectedProject, 'projectList');
+        if (typeof loadProjectOverview === 'function') loadProjectOverview();
       }
-      if (key === 'money') loadAccountCategories();
+      if (key === 'money') { loadAccountCategories(); if (typeof loadMoneySummary === 'function') loadMoneySummary(); }
 
       // 进入设置页时刷新设备信任状态显示
       if (key === 'sett') { updateTrustStatus(); updatePasskeySettings(); }
@@ -4604,6 +4633,80 @@
         if (d.ok && d.progress) { projectProgress = d.progress; renderHomeProjects(); renderDashProjectProgress(); }
       } catch(e) {}
     }
+    /* 项目档案概览：记录数/照片数/进度/往来账 */
+    async function loadProjectOverview() {
+      const body = document.getElementById('projOverviewBody');
+      const titleEl = document.getElementById('projOverviewTitle');
+      if (!body) return;
+      const name = currentSelectedProject;
+      if (!name) { body.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">请先选择项目</div>'; return; }
+      if (titleEl) titleEl.innerText = name + ' · 档案概览';
+      body.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">统计中…</div>';
+      try {
+        const res = await fetch('/api/recent?route=' + encodeURIComponent(name) + '&limit=200');
+        const d = await res.json();
+        const recs = (d.ok && Array.isArray(d.records)) ? d.records : [];
+        let photoCount = 0, textCount = 0;
+        recs.forEach(r => {
+          const fs = Array.isArray(r.files) && r.files.length ? r.files : (r.raw_file ? [r.raw_file] : []);
+          const names = fs.map(f => typeof f === 'string' ? f : (f.path || f.filename || ''));
+          const imgs = names.filter(n => /\.(jpg|jpeg|png|webp)$/i.test(n)).length;
+          photoCount += imgs;
+          if (!imgs) textCount++;
+        });
+        const pct = (typeof projectProgress === 'object' && projectProgress[name]) ? projectProgress[name] : 0;
+        // 往来账：拉全部记账，按项目名匹配备注
+        let projMoney = 0, projMoneyCount = 0;
+        try {
+          const mres = await fetch('/api/accounting-summary');
+          const md = await mres.json();
+          if (md.ok) {
+            // 需要逐笔明细，用 recent 拿记账记录再匹配项目名
+            const ares = await fetch('/api/recent?route=' + encodeURIComponent('记账') + '&limit=200');
+            const ad = await ares.json();
+            (ad.records || []).forEach(r => {
+              const txt = (r.original_text || '') + ' ' + ((r.analysis && r.analysis.candidate_fields && r.analysis.candidate_fields.merchant) || '');
+              if (txt.indexOf(name) >= 0) {
+                const cf = (r.analysis && r.analysis.candidate_fields) || {};
+                const amt = parseFloat(cf.amount) || 0;
+                if (amt > 0) { projMoney += amt; projMoneyCount++; }
+              }
+            });
+          }
+        } catch(e) {}
+        const money = v => '¥' + Number(v || 0).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        let html = `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+          <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
+            <div style="font-size:20px;font-weight:700;color:var(--primary-color);">${recs.length}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">条记录</div>
+          </div>
+          <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
+            <div style="font-size:20px;font-weight:700;color:var(--primary-color);">${photoCount}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">张照片</div>
+          </div>
+          <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
+            <div style="font-size:20px;font-weight:700;color:var(--primary-color);">${money(projMoney)}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">往来账 ${projMoneyCount}笔</div>
+          </div>
+        </div>`;
+        // 进度条
+        html += `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">施工进度</span>
+          <div style="flex:1;height:10px;background:var(--bg-tertiary);border-radius:6px;overflow:hidden;">
+            <div style="height:100%;width:${pct}%;background:var(--primary-color);border-radius:6px;transition:width .3s;"></div>
+          </div>
+          <span style="font-size:13px;font-weight:700;color:var(--primary-color);">${pct}%</span>
+          <button class="btn-pill" onclick="setProjectProgress('${name.replace(/'/g, "\\'")}')" style="font-size:11px;">改</button>
+        </div>`;
+        if (!recs.length) {
+          html += '<div style="color:var(--text-muted);font-size:12px;margin-top:8px;">该项目还没有归档记录。在上方录入框丢文字/照片就会存到这里。</div>';
+        }
+        body.innerHTML = html;
+      } catch(e) {
+        body.innerHTML = '<div style="color:var(--danger-color);font-size:12px;">概览加载失败</div>';
+      }
+    }
+
     async function setProjectProgress(name) {
       const cur = projectProgress[name] || 0;
       const input = prompt(`设置「${name}」进度 (0-100)：`, cur);
@@ -4911,6 +5014,72 @@
           renderAccountCategoryChips();
         }
       } catch(e) {}
+    }
+
+    // 记账汇总：拉取 /api/accounting-summary 渲染收支/结余/分类
+    async function loadMoneySummary() {
+      const body = document.getElementById('moneySummaryBody');
+      const rangeEl = document.getElementById('moneySummaryRange');
+      const sel = document.getElementById('moneySummaryMonth');
+      if (!body) return;
+      const month = sel ? sel.value : '';
+      try {
+        const res = await fetch('/api/accounting-summary' + (month ? ('?month=' + encodeURIComponent(month)) : ''));
+        const d = await res.json();
+        if (!d.ok) { body.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">统计失败</div>'; return; }
+        if (rangeEl) rangeEl.innerText = month ? (month + ' 月度') : ('全部记录 · ' + (d.count || 0) + ' 笔');
+        // 填充月份下拉（保留当前选择）
+        if (sel && Array.isArray(d.by_month)) {
+          const cur = sel.value;
+          const months = d.by_month.map(m => m.month).filter(Boolean);
+          sel.innerHTML = '<option value="">全部</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+          sel.value = cur;
+        }
+        if (!d.count) {
+          body.innerHTML = '<div style="color:var(--text-muted);font-size:12.5px;padding:8px 0;">这段时间还没有金额记录。记账时金额被 AI 识别后会自动统计。</div>';
+          return;
+        }
+        const money = v => '¥' + Number(v || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const balColor = d.balance >= 0 ? 'var(--primary-color)' : '#e0483d';
+        let html = `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+          <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
+            <div style="font-size:11px;color:var(--text-muted);">收入</div>
+            <div style="font-size:15px;font-weight:700;color:#2ba84a;margin-top:2px;">${money(d.total_income)}</div>
+          </div>
+          <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
+            <div style="font-size:11px;color:var(--text-muted);">支出</div>
+            <div style="font-size:15px;font-weight:700;color:#e0483d;margin-top:2px;">${money(d.total_expense)}</div>
+          </div>
+          <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
+            <div style="font-size:11px;color:var(--text-muted);">结余</div>
+            <div style="font-size:15px;font-weight:700;color:${balColor};margin-top:2px;">${money(d.balance)}</div>
+          </div>
+        </div>`;
+        // 按月列表
+        if (Array.isArray(d.by_month) && d.by_month.length) {
+          html += '<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">按月</div>';
+          html += '<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px;">';
+          d.by_month.forEach(m => {
+            html += `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--border-color);">
+              <span style="color:var(--text-primary);">${m.month || '未知'} <span style="color:var(--text-muted);font-size:11px;">(${m.count}笔)</span></span>
+              <span style="color:#e0483d;">支出 ${money(m.expense)}${m.income > 0 ? ' / <span style="color:#2ba84a;">收入 ' + money(m.income) + '</span>' : ''}</span>
+            </div>`;
+          });
+          html += '</div>';
+        }
+        // 按支付方式
+        if (Array.isArray(d.by_payment) && d.by_payment.length) {
+          html += '<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">支出方式</div>';
+          html += '<div style="display:flex;flex-wrap:wrap;gap:6px;">';
+          d.by_payment.forEach(p => {
+            html += `<span style="font-size:11.5px;padding:3px 9px;background:var(--bg-tertiary);border-radius:12px;color:var(--text-secondary);">${p.method} ${money(p.amount)}</span>`;
+          });
+          html += '</div>';
+        }
+        body.innerHTML = html;
+      } catch(e) {
+        if (body) body.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">统计异常</div>';
+      }
     }
     function renderAccountCategorySelector() {
       const sel = document.getElementById('accountCategorySelector');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.4.9-remind';
+const CACHE_NAME = 'xiaoya-v2.5.0-bak-money-proj';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
