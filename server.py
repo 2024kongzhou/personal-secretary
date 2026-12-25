@@ -808,7 +808,7 @@ def analyze(record):
         try:
             prompt = f"""你是「小雅」工作台的分类器。用户是山东滨州做窗帘/墙布/墙面饰面的装修老板。
 
-把下面这条内容分类到【A工地】【随想】【记账】【inbox】之一，只输出JSON。
+把下面这条内容分类到【A工地】【随想】【记账】【inbox】之一，并提取可能的时间点，只输出JSON。
 
 分类规则（按优先级）：
 - 记账：提到钱、金额、付款、收款、转账、发票、报销、买了什么花了多少 → 记账
@@ -818,8 +818,14 @@ def analyze(record):
 
 重要：带时间地点的工作安排（如"明天9点去某地量尺寸"）属于 A工地，不要因为它像日程就丢进 inbox。
 
+时间提取规则（due_time 字段）：
+- 今天是 {datetime.now().strftime('%Y-%m-%d %A')}（北京时间）
+- 如果内容里有明确要做的时间（"明天下午3点""周五上午""12月28日""下周一开始"），转成 "YYYY-MM-DDTHH:MM" 格式，如 "2026-12-26T15:00"
+- 只有日期没具体时间，默认 09:00，如 "2026-12-26T09:00"
+- 没有任何时间指向（如"买了个卷尺"），due_time 留空字符串 ""
+
 输出格式：
-{{"candidate_labels":[{{"destination":"分类名","confidence":"high/medium/low","reason":"简短理由"}}],"candidate_fields":{{"amount":"","merchant":"","direction":"","payment_method":""}},"evidence":[],"uncertainties":[]}}
+{{"candidate_labels":[{{"destination":"分类名","confidence":"high/medium/low","reason":"简短理由"}}],"candidate_fields":{{"amount":"","merchant":"","direction":"","payment_method":"","due_time":""}},"evidence":[],"uncertainties":[]}}
 
 只输出JSON，不要解释。内容：{text}"""
             payload = json.dumps({
@@ -1126,10 +1132,50 @@ def auto_file_record(record, rpath=None):
             rpath.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
             if rpath.resolve() != new_path.resolve():
                 shutil.move(str(rpath), str(new_path))
+        # 自动建提醒：若分析里提取到时间点，创建一条待办提醒
+        try:
+            _auto_create_reminder(record, target)
+        except Exception as e:
+            logger.warning(f"自动建提醒失败: {e}")
         return ("filed", target)
     except Exception as e:
         logger.error(f"auto-file 落盘失败: {e}")
         return ("error", target)
+
+
+def _auto_create_reminder(record, target):
+    """根据记录分析里的 due_time 自动创建一条待办提醒。已有提醒不重复创建。"""
+    analysis = record.get("analysis") or {}
+    fields = analysis.get("candidate_fields") or {}
+    due_time = (fields.get("due_time") or "").strip()
+    if not due_time:
+        return
+    # 简单格式校验：至少要 YYYY-MM-DD 开头
+    if not re.match(r"^\d{4}-\d{2}-\d{2}", due_time):
+        logger.warning(f"自动建提醒跳过，due_time 格式异常: {due_time}")
+        return
+    text = (record.get("original_text") or "").strip()
+    if not text:
+        return
+    # 幂等：同一条记录（source_record_id）不重复建提醒
+    rec_id = record.get("id", "")
+    items = load_reminders()
+    for it in items:
+        if isinstance(it, dict) and it.get("source_record_id") == rec_id:
+            return
+    new_item = {
+        "id": f"rem-{now_stamp()}-{uuid.uuid4().hex[:6]}",
+        "content": text[:80],
+        "due_time": due_time,
+        "category": target,
+        "done": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "source_record_id": rec_id,
+        "auto": True,
+    }
+    items.insert(0, new_item)
+    save_reminders(items)
+    logger.info(f"自动建提醒: {new_item['id']} 截止 {due_time} <- 记录 {rec_id[:8]}")
 
 
 def _bg_autofile_by_id(record_id):
@@ -1147,7 +1193,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.14"
+    server_version = "PersonalSecretary/0.9.15"
 
     def log_message(self, fmt, *args):
         return
@@ -1250,7 +1296,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.14", "capture": "L0",
+                    "version": "0.9.15", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1357,7 +1403,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.14",
+                    "version": "0.9.15",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],

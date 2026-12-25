@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.4.8-oneclick';
+const CACHE_NAME = 'xiaoya-v2.4.9-remind';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

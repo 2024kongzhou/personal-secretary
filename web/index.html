@@ -3404,6 +3404,30 @@
       }
     }
 
+    // 从服务端拉取提醒并与本地合并（服务端为准，尤其自动建的提醒只存在后端）
+    let _remindersSyncing = false;
+    async function syncRemindersFromServer() {
+      if (_remindersSyncing) return;
+      _remindersSyncing = true;
+      try {
+        const res = await fetch('/api/reminders', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } });
+        const d = await res.json();
+        if (d && d.ok && Array.isArray(d.reminders)) {
+          const local = getLocalReminders();
+          const byId = {};
+          // 先放服务端，再放本地（本地独有的、非自动的补进来）
+          d.reminders.forEach(it => { if (it && it.id) byId[it.id] = it; });
+          local.forEach(it => {
+            if (!it || !it.id) return;
+            if (!byId[it.id]) byId[it.id] = it; // 本地独有的保留
+          });
+          const merged = Object.values(byId);
+          saveLocalReminders(merged);
+        }
+      } catch (_) {}
+      _remindersSyncing = false;
+    }
+
     function saveLocalReminders(list) {
       try {
         localStorage.setItem(REMINDERS_STORAGE_KEY, JSON.stringify(list));
@@ -3489,6 +3513,13 @@
     function loadRemindersList() {
       const container = document.getElementById('remindersFullList');
       if (!container) return;
+      syncRemindersFromServer().then(() => renderRemindersList());
+      renderRemindersList();
+    }
+
+    function renderRemindersList() {
+      const container = document.getElementById('remindersFullList');
+      if (!container) return;
       const list = getLocalReminders();
       // 未完成排在前面，已完成排在后面
       list.sort((a, b) => {
@@ -3526,6 +3557,15 @@
     }
 
     function loadDashboardReminders() {
+      const box = document.getElementById('dashTodayReminders');
+      const hint = document.getElementById('dashReminderCountHint');
+      if (!box) return;
+      // 先异步同步服务端（含自动建的提醒），同步完再渲染
+      syncRemindersFromServer().then(() => renderDashboardReminders());
+      renderDashboardReminders();
+    }
+
+    function renderDashboardReminders() {
       const box = document.getElementById('dashTodayReminders');
       const hint = document.getElementById('dashReminderCountHint');
       if (!box) return;
@@ -5809,6 +5849,53 @@
       loadAccountCategories();
       loadSystemConfig();
       initWechatVoiceBars();
+      startReminderWatcher();
+    }
+
+    // ===== 到点提醒：定时检查到期未完成待办，弹浏览器通知 =====
+    const _notifiedReminderIds = new Set();
+    function requestNotifyPermission() {
+      try {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission();
+        }
+      } catch (_) {}
+    }
+    function fireReminderNotification(item) {
+      try {
+        const body = item.due_time ? `截止 ${String(item.due_time).replace('T', ' ')}` : '待办到点';
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const n = new Notification('小雅提醒', { body: item.content + '\n' + body, tag: item.id, requireInteraction: true });
+          n.onclick = () => { window.focus(); try { switchNav('remind'); } catch(_){} };
+        }
+      } catch (_) {}
+      try { toast('⏰ 待办到点：' + item.content); } catch (_) {}
+    }
+    function checkDueReminders() {
+      const now = Date.now();
+      const list = getLocalReminders();
+      let changed = false;
+      list.forEach(item => {
+        if (item.done || !item.due_time) return;
+        const t = new Date(String(item.due_time).replace(' ', 'T')).getTime();
+        if (isNaN(t)) return;
+        // 到点且还没通知过
+        if (t <= now && !_notifiedReminderIds.has(item.id)) {
+          _notifiedReminderIds.add(item.id);
+          fireReminderNotification(item);
+          changed = true;
+        }
+      });
+      if (changed) { try { loadDashboardReminders(); } catch(_){} }
+    }
+    function startReminderWatcher() {
+      requestNotifyPermission();
+      // 启动时先同步一次服务端提醒，再检查
+      syncRemindersFromServer().then(() => checkDueReminders());
+      // 每 60 秒检查一次
+      setInterval(() => {
+        syncRemindersFromServer().then(() => checkDueReminders());
+      }, 60000);
     }
     // 兜底：无论 initApp 内部是否有函数缺失，都强制切到今日聚焦页（保证 FAB/问候语显示）
     try { switchNav('dash'); } catch (e) { console.warn('switchNav兜底:', e); }
