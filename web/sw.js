@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.8.0-geo-upload';
+const CACHE_NAME = 'xiaoya-v2.9.0-poi';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -18,6 +18,7 @@ import urllib.request
 import urllib.error
 import urllib.parse
 import struct
+import math
 import hmac
 import logging
 import subprocess
@@ -985,6 +986,105 @@ def _reverse_geocode(lat, lon):
         return ""
 
 
+_POI_CACHE = {}
+
+
+def _poi_locate(lat, lon, radius=600):
+    """用 OSM Overpass 查最近的小区/路口/地点。失败返回 {}。结果按坐标粗粒度缓存。"""
+    key = f"{round(lat, 3)},{round(lon, 3)}"
+    if key in _POI_CACHE:
+        return _POI_CACHE[key]
+    q = (f"[out:json][timeout:12];("
+         f'way(around:{radius},{lat},{lon})["name"]["landuse"="residential"];'
+         f'way(around:{radius},{lat},{lon})["name"]["building"];'
+         f'node(around:{radius},{lat},{lon})["name"]["place"];'
+         f'way(around:{radius},{lat},{lon})["name"]["highway"];'
+         f'node(around:{radius},{lat},{lon})["name"]["shop"];'
+         f'node(around:{radius},{lat},{lon})["name"]["amenity"];'
+         f");out center 60;")
+    data = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(
+                "https://overpass-api.de/api/interpreter",
+                data=urllib.parse.urlencode({"data": q}).encode(),
+                headers={"User-Agent": "XiaoyaAssistant/1.0"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = json.loads(r.read().decode())
+            break
+        except Exception as e:
+            if attempt == 2:
+                logger.warning(f"POI 查询失败({key}): {e}")
+                return {}
+            time.sleep(2)
+
+    def meters(la1, lo1, la2, lo2):
+        dx = (lo2 - lo1) * 111320 * math.cos(math.radians((la1 + la2) / 2))
+        dy = (la2 - la1) * 110540
+        return math.hypot(dx, dy)
+
+    area, road, poi = [], [], []
+    for el in (data or {}).get("elements", []):
+        tags = el.get("tags") or {}
+        nm = tags.get("name")
+        if not nm:
+            continue
+        c = el.get("center") or el
+        ela, elo = c.get("lat"), c.get("lon")
+        if ela is None or elo is None:
+            continue
+        dd = int(meters(lat, lon, ela, elo))
+        if tags.get("landuse") == "residential" or tags.get("place") in ("neighbourhood", "suburb", "quarter"):
+            area.append((dd, nm))
+        elif tags.get("highway"):
+            road.append((dd, nm))
+        elif tags.get("shop") or tags.get("amenity") or tags.get("building"):
+            poi.append((dd, nm))
+    area.sort()
+    road.sort()
+    poi.sort()
+    out = {}
+    if area:
+        out["area"] = area[0][1]
+        out["area_dist"] = area[0][0]
+    if road:
+        out["road"] = road[0][1]
+        out["road_dist"] = road[0][0]
+    if poi:
+        out["nearby"] = poi[0][1]
+        out["nearby_dist"] = poi[0][0]
+    if out:
+        _POI_CACHE[key] = out
+    return out
+
+
+def _enrich_poi_bg(record_id):
+    """后台补小区/路口（不阻塞上传）。"""
+    try:
+        rpath, record = find_record(record_id)
+        if not record or rpath is None:
+            return
+        loc = record.get("location") or {}
+        la, lo = loc.get("lat"), loc.get("lon")
+        if la is None or lo is None:
+            return
+        poi = _poi_locate(la, lo)
+        if not poi:
+            return
+        loc["poi"] = poi
+        seg = [loc.get("address") or ""]
+        if poi.get("area"):
+            seg.append(poi["area"])
+        if poi.get("road"):
+            seg.append(poi["road"])
+        loc["label"] = " · ".join([s for s in seg if s]) or f"{la}, {lo}"
+        record["location"] = loc
+        rpath.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+        logger.info(f"POI 补全 {record_id[:20]}: {loc['label']}")
+    except Exception as e:
+        logger.warning(f"POI 补全失败 {record_id}: {e}")
+
+
 def _record_image(record):
     """返回记录里第一张图片的绝对路径(Path)，无图返回 None。"""
     try:
@@ -1485,6 +1585,8 @@ def _auto_create_reminder(record, target):
 def _bg_autofile_by_id(record_id):
     """后台线程：按 id 重新定位记录并自动归类落盘（收集后异步触发用）。"""
     try:
+        # 先补小区/路口再归档，避免两个线程抢同一个文件互相覆盖
+        _enrich_poi_bg(record_id)
         rpath, rec = find_record(record_id)
         if not rec:
             return
@@ -1497,7 +1599,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.19"
+    server_version = "PersonalSecretary/0.9.20"
 
     def log_message(self, fmt, *args):
         return
@@ -1664,7 +1766,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.19", "capture": "L0",
+                    "version": "0.9.20", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1771,7 +1873,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.19",
+                    "version": "0.9.20",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2416,6 +2518,13 @@ class Handler(BaseHTTPRequestHandler):
                     text = body.decode("utf-8", "replace")
 
             record = write_record(route, text, files_list=files_list, client_geo=client_geo)
+            # 有定位就在后台补小区/路口（inbox 记录由归档线程内部先补，避免抢文件）
+            if record.get("location") and record.get("route") != "inbox":
+                threading.Thread(
+                    target=_enrich_poi_bg,
+                    args=(record.get("id"),),
+                    daemon=True,
+                ).start()
             # 收集箱内容：异步触发 AI 自动归类落盘（不阻塞前端响应）
             if record.get("route") == "inbox":
                 threading.Thread(
