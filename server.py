@@ -1129,6 +1129,12 @@ def analyze(record):
 
     if ai_cfg.get("enabled") and ai_cfg.get("key") and (text or _record_image(record)):
         try:
+            _projs = [str(n).strip() for n in (cfg.get("project_list") or []) if str(n).strip()]
+            proj_hint = ""
+            if _projs:
+                proj_hint = ("\n- 具体项目：用户现有项目为「" + "、".join(_projs) + "」。"
+                             "若内容明确属于其中某个项目（提到该项目名、或客户/地点与之对应），"
+                             "destination 直接填该项目名本身（不要填 A工地）；对不上任何项目才填 A工地。")
             prompt = f"""你是「小雅」工作台的分类器。用户是山东滨州做窗帘/墙布/墙面饰面的装修老板。
 
 把下面这条内容分类到【A工地】【随想】【记账】【inbox】之一，并提取可能的时间点，只输出JSON。
@@ -1137,7 +1143,7 @@ def analyze(record):
 - 记账：提到钱、金额、付款、收款、转账、发票、报销、买了什么花了多少 → 记账
 - A工地：提到客户、量尺、施工、安装、送货、样品、报价、工地、项目名、上门、窗帘/墙布/墙面相关的具体工作 → A工地
 - 随想：灵感、想法、随笔、感慨、不是具体任务的记录 → 随想
-- inbox：以上都不明显、需要人工再看 → inbox
+- inbox：以上都不明显、需要人工再看 → inbox{proj_hint}
 
 重要：带时间地点的工作安排（如"明天9点去某地量尺寸"）属于 A工地，不要因为它像日程就丢进 inbox。
 
@@ -1409,6 +1415,44 @@ def _generate_review(done_tasks=None):
 # 置信度阈值: high/medium 自动归档, low 留在 inbox 等人工确认
 AUTO_FILE_CONFIDENCE = {"high", "medium"}
 
+def _match_project(record):
+    """从记录文本/定位里匹配用户已有的项目名。命中返回项目名，否则 None。
+
+    用途：AI 只会分到笼统的「A工地」，但用户的项目是「中海日立」这类具体名。
+    这里按文本 + 定位（小区名/地址）去对 project_list，命中就把记录落到具体项目文件夹，
+    这样工地页按项目名才查得到。
+    """
+    try:
+        cfg = load_config()
+        names = [str(n).strip() for n in (cfg.get("project_list") or []) if str(n).strip()]
+        if not names:
+            return None
+        loc = record.get("location") or {}
+        poi = loc.get("poi") or {}
+        hay = " ".join([
+            record.get("original_text") or "",
+            loc.get("label") or "",
+            loc.get("address") or "",
+            poi.get("area") or "",
+            poi.get("nearby") or "",
+        ])
+        if not hay.strip():
+            return None
+        # 长名字优先，避免短名把长名吃掉
+        for nm in sorted(names, key=len, reverse=True):
+            if len(nm) < 2:
+                continue
+            if nm.isdigit():
+                # 纯数字项目名容易误伤，要求作为独立数字片段出现
+                if re.search(r"(?<![0-9])" + re.escape(nm) + r"(?![0-9])", hay):
+                    return nm
+            elif nm in hay:
+                return nm
+        return None
+    except Exception:
+        return None
+
+
 def auto_file_record(record, rpath=None):
     """对单条 inbox 记录做 AI 分析并自动归类落盘。
     返回 (状态, 目标route)。状态: filed=已自动归档, skipped=置信度低保留inbox, error=异常。
@@ -1448,6 +1492,15 @@ def auto_file_record(record, rpath=None):
             except Exception as e:
                 logger.error(f"auto-file 写回分析失败: {e}")
         return ("skipped", "inbox")
+
+    # 工地类目标：尝试精确匹配用户已有项目名（AI 只会给笼统的 A工地）
+    if target:
+        base = target.split(":", 1)[1] if target.startswith("project:") else target
+        if base in ("A工地", "工地"):
+            matched = _match_project(record)
+            if matched:
+                logger.info(f"项目名匹配: {base} -> {matched}")
+                target = matched
 
     # 落盘到目标文件夹
     try:
@@ -1599,7 +1652,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.20"
+    server_version = "PersonalSecretary/0.9.21"
 
     def log_message(self, fmt, *args):
         return
@@ -1766,7 +1819,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.20", "capture": "L0",
+                    "version": "0.9.21", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1873,7 +1926,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.20",
+                    "version": "0.9.21",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
