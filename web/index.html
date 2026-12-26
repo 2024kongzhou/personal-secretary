@@ -3801,6 +3801,131 @@
     }
 
     /* 客户端自适应极速轻量压缩：针对飞牛 NAS 功耗及 Cloudflare 隧道低带宽优化 */
+    /* 从原始 File 对象里读 EXIF GPS（压缩前调用，避免 canvas 重编码把定位丢掉） */
+    async function readGeoFromFile(file) {
+      try {
+        if (!file || !/\.(jpe?g)$/i.test(file.name || '')) return null;
+        const buf = await file.slice(0, 256 * 1024).arrayBuffer();
+        const dv = new DataView(buf);
+        if (dv.byteLength < 4 || dv.getUint16(0) !== 0xFFD8) return null;
+        // 找 APP1 Exif
+        let off = 2, exifStart = -1, exifLen = 0;
+        while (off + 4 <= dv.byteLength) {
+          if (dv.getUint8(off) !== 0xFF) break;
+          const mk = dv.getUint8(off + 1);
+          if (mk === 0xD8 || mk === 0xD9) { off += 2; continue; }
+          const len = dv.getUint16(off + 2);
+          if (mk === 0xE1) {
+            let isExif = true;
+            const sig = 'Exif\0\0';
+            for (let i = 0; i < 6; i++) if (dv.getUint8(off + 4 + i) !== sig.charCodeAt(i)) { isExif = false; break; }
+            if (isExif) { exifStart = off + 10; exifLen = len - 8; break; }
+          }
+          if (mk === 0xDA) break;
+          off += 2 + len;
+        }
+        if (exifStart < 0) return null;
+        const tiff = new DataView(buf, exifStart, Math.min(exifLen, dv.byteLength - exifStart));
+        const bom = tiff.getUint16(0);
+        const le = bom === 0x4949;
+        const u16 = (o) => tiff.getUint16(o, le);
+        const u32 = (o) => tiff.getUint32(o, le);
+        if (u16(2) !== 42) return null;
+        const ifd0 = u32(4);
+        function readIfd(off2) {
+          const out = {};
+          if (off2 + 2 > tiff.byteLength) return out;
+          const cnt = u16(off2);
+          for (let i = 0; i < cnt; i++) {
+            const p = off2 + 2 + i * 12;
+            if (p + 12 > tiff.byteLength) break;
+            out[u16(p)] = { type: u16(p + 2), n: u32(p + 4), vp: p + 8 };
+          }
+          return out;
+        }
+        const d0 = readIfd(ifd0);
+        if (!d0[0x8825]) return null;
+        const gpsOff = u32(d0[0x8825].vp);
+        const gps = readIfd(gpsOff);
+        const SZ = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+        function bytes(e) {
+          const size = (SZ[e.type] || 1) * e.n;
+          if (size <= 4) return { off: e.vp, size };
+          return { off: u32(e.vp), size };
+        }
+        function rationals(e) {
+          const b = bytes(e); const arr = [];
+          for (let k = 0; k < e.n; k++) {
+            const o = b.off + k * 8;
+            if (o + 8 > tiff.byteLength) break;
+            const num = u32(o), den = u32(o + 4);
+            arr.push(den ? num / den : 0);
+          }
+          return arr;
+        }
+        function str(e) {
+          const b = bytes(e); let s = '';
+          for (let i = 0; i < Math.min(b.size, 8); i++) {
+            const c = tiff.getUint8(b.off + i);
+            if (c === 0) break;
+            s += String.fromCharCode(c);
+          }
+          return s;
+        }
+        let lat = null, lon = null, latRef = 'N', lonRef = 'E';
+        if (gps[0x0001]) latRef = str(gps[0x0001]);
+        if (gps[0x0003]) lonRef = str(gps[0x0003]);
+        if (gps[0x0002]) { const r = rationals(gps[0x0002]); if (r.length >= 3) lat = r[0] + r[1] / 60 + r[2] / 3600; }
+        if (gps[0x0004]) { const r = rationals(gps[0x0004]); if (r.length >= 3) lon = r[0] + r[1] / 60 + r[2] / 3600; }
+        if (lat == null || lon == null) return null;
+        if (latRef.toUpperCase().startsWith('S')) lat = -lat;
+        if (lonRef.toUpperCase().startsWith('W')) lon = -lon;
+        let alt = null;
+        if (gps[0x0006]) { const r = rationals(gps[0x0006]); if (r.length) alt = r[0]; }
+        return { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, alt: alt == null ? null : Math.round(alt * 10) / 10, src: 'exif' };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    /* 取设备实时定位（需用户授权）。失败返回 null，不阻塞上传。 */
+    function getDeviceGeo(timeoutMs) {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) return resolve(null);
+        let done = false;
+        const t = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs || 8000);
+        try {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              if (done) return; done = true; clearTimeout(t);
+              resolve({
+                lat: Math.round(pos.coords.latitude * 1e6) / 1e6,
+                lon: Math.round(pos.coords.longitude * 1e6) / 1e6,
+                alt: pos.coords.altitude == null ? null : Math.round(pos.coords.altitude * 10) / 10,
+                src: 'device'
+              });
+            },
+            () => { if (!done) { done = true; clearTimeout(t); resolve(null); } },
+            { enableHighAccuracy: true, timeout: timeoutMs || 8000, maximumAge: 60000 }
+          );
+        } catch (e) { if (!done) { done = true; clearTimeout(t); resolve(null); } }
+      });
+    }
+
+    /* 给 FormData 追加定位字段：先读原图 EXIF，读不到再要设备实时定位 */
+    async function attachGeoToForm(fd, file) {
+      try {
+        let geo = null;
+        if (file) geo = await readGeoFromFile(file);
+        if (!geo) geo = await getDeviceGeo(8000);
+        if (!geo) return;
+        fd.append('geo_lat', String(geo.lat));
+        fd.append('geo_lon', String(geo.lon));
+        if (geo.alt != null) fd.append('geo_alt', String(geo.alt));
+        fd.append('geo_src', geo.src || 'device');
+      } catch (e) { /* 定位失败不阻塞上传 */ }
+    }
+
     async function compressImageIfNeeded(file) {
       if (!file || !(file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|bmp)$/i.test(file.name))) return file;
       // 小于 800KB 直接直通，不消耗手机算力和电量
@@ -4377,6 +4502,7 @@
         const optFile = await compressImageIfNeeded(files);
         fd.append('file', optFile, optFile.name || (optFile instanceof Blob ? 'voice-memo.webm' : 'memo-attachment.jpg'));
       }
+      await attachGeoToForm(fd, Array.isArray(files) ? files[0] : files);
       fd.append('route', '随想');
 
       try {
@@ -5327,6 +5453,7 @@
         const optFile = await compressImageIfNeeded(files);
         fd.append('file', optFile, optFile.name || 'attachment');
       }
+      await attachGeoToForm(fd, Array.isArray(files) ? files[0] : files);
       fd.append('route', 'inbox');
 
       const btn = event && event.target ? event.target : null;
@@ -5443,6 +5570,7 @@
         const optFile = await compressImageIfNeeded(files);
         fd.append('file', optFile, optFile.name || (optFile instanceof Blob ? 'voice-inbox.webm' : 'attachment'));
       }
+      await attachGeoToForm(fd, Array.isArray(files) ? files[0] : files);
       fd.append('route', 'inbox');
 
       try {
@@ -5528,6 +5656,7 @@
         const optFile = await compressImageIfNeeded(files);
         fd.append('file', optFile, optFile.name || (optFile instanceof Blob ? 'voice-money.webm' : 'receipt.jpg'));
       }
+      await attachGeoToForm(fd, Array.isArray(files) ? files[0] : files);
       fd.append('route', '记账:' + cat);
 
       try {
@@ -5618,6 +5747,7 @@
         const optFile = await compressImageIfNeeded(files);
         fd.append('file', optFile, optFile.name || (optFile instanceof Blob ? 'field-voice.webm' : 'site-photo.jpg'));
       }
+      await attachGeoToForm(fd, Array.isArray(files) ? files[0] : files);
       fd.append('route', currentSelectedProject);
 
       try {

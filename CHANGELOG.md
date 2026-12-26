@@ -4,6 +4,16 @@
 
 ---
 
+## [v0.9.19] - 2026-12-26
+### 修复 (Fixed)
+- **照片定位丢失的真正根因**：前端 `compressImageIfNeeded()` 用 `canvas.toBlob()` 重编码压缩图片（maxDim=1920），canvas 重编码会**剥掉全部 EXIF 包括 GPS**。所以照片传到服务端时位置信息已经没了，之前只靠服务端解析 EXIF 的做法注定失败（实测用户 iPhone 原图 4032×3024 → 传到服务端变 1920×1440，GPS 全无）
+### 新增 (Added)
+- **压缩前先读原图定位**：新增前端 `readGeoFromFile()`，用 DataView 纯 JS 解析原图 EXIF GPS（不经 canvas），压缩前就把经纬度抓出来
+- **设备实时定位兜底**：新增 `getDeviceGeo()`，读不到照片 EXIF 时向手机要当前位置（`navigator.geolocation`，高精度模式，8 秒超时，失败不阻塞上传）
+- **上传时附带定位**：新增 `attachGeoToForm()`，把 `geo_lat/geo_lon/geo_alt/geo_src` 随表单一起提交；5 个上传入口（随想/inbox×2/记账/工地）全部接入
+- **服务端优先用客户端定位**：`write_record(client_geo=...)` 优先采信客户端实时定位（记录 `source: device`），其次才回退解析文件 EXIF（`source: exif`）
+- **EXIF 海拔解析**：后端解析器新增 `GPSAltitude`(0x0006)/`GPSAltitudeRef`(0x0005)，海拔一并入库
+
 ## [v0.9.18] - 2026-12-25
 ### 新增 (Added)
 - **照片 EXIF 信息自动读取**：上传照片时自动解析 EXIF，提取**拍摄 GPS 经纬度、拍摄时间、手机机型**，存进记录。纯 Python 实现（零依赖，容器无需 Pillow/piexif）

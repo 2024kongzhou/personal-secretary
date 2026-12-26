@@ -696,7 +696,7 @@ def safe_name(value):
 def now_stamp():
     return datetime.now(timezone.utc).astimezone().strftime("%Y%m%d-%H%M%S")
 
-def write_record(route, text, filename=None, content_type=None, raw_path=None, files_list=None):
+def write_record(route, text, filename=None, content_type=None, raw_path=None, files_list=None, client_geo=None):
     folder = get_destination(route)
     stamp = now_stamp()
     record_id = f"{stamp}-{uuid.uuid4().hex[:8]}"
@@ -731,7 +731,8 @@ def write_record(route, text, filename=None, content_type=None, raw_path=None, f
         "files": attached_files,
         "processing": {"state": "captured", "level": "L0", "derived": False},
     }
-    # 照片自动读 EXIF：GPS 定位、拍摄时间、机型
+    # 定位：优先用客户端上传时实时取的定位（照片经 canvas 压缩后 EXIF 会丢），
+    # 其次才解析文件里的 EXIF
     exif = {}
     for af in attached_files:
         p = af.get("path") or ""
@@ -744,14 +745,31 @@ def write_record(route, text, filename=None, content_type=None, raw_path=None, f
                 break
     if exif:
         record["exif"] = exif
-        if exif.get("lat") is not None and exif.get("lon") is not None:
-            addr = _reverse_geocode(exif["lat"], exif["lon"])
-            record["location"] = {
-                "lat": exif["lat"],
-                "lon": exif["lon"],
-                "address": addr,
-                "label": addr or f"{exif['lat']}, {exif['lon']}",
-            }
+
+    geo = {}
+    try:
+        if client_geo:
+            la = float(client_geo.get("geo_lat") or 0)
+            lo = float(client_geo.get("geo_lon") or 0)
+            if la and lo:
+                geo = {"lat": round(la, 6), "lon": round(lo, 6), "source": client_geo.get("geo_src") or "device"}
+                alt = client_geo.get("geo_alt")
+                if alt:
+                    try:
+                        geo["alt"] = round(float(alt), 1)
+                    except Exception:
+                        pass
+    except Exception:
+        geo = {}
+    if not geo and exif.get("lat") is not None and exif.get("lon") is not None:
+        geo = {"lat": exif["lat"], "lon": exif["lon"], "source": "exif"}
+        if exif.get("alt") is not None:
+            geo["alt"] = exif["alt"]
+    if geo:
+        addr = _reverse_geocode(geo["lat"], geo["lon"])
+        geo["address"] = addr
+        geo["label"] = addr or f"{geo['lat']}, {geo['lon']}"
+        record["location"] = geo
     (folder / f"{record_id}.json").write_text(
         json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
     logger.info(f"记录创建: {record_id} route={route}")
@@ -931,6 +949,19 @@ def _read_exif(img_path):
                 lon = -lon
             result['lat'] = round(lat, 6)
             result['lon'] = round(lon, 6)
+        # 海拔
+        if 0x0006 in gps:
+            try:
+                r = get_rationals(*gps[0x0006])
+                if r:
+                    alt = r[0]
+                    below = False
+                    if 0x0005 in gps:
+                        b = raw(*gps[0x0005])
+                        below = bool(b and b[0] == 1)
+                    result['alt'] = round(-alt if below else alt, 1)
+            except Exception:
+                pass
     return result
 
 
@@ -1466,7 +1497,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.18"
+    server_version = "PersonalSecretary/0.9.19"
 
     def log_message(self, fmt, *args):
         return
@@ -1633,7 +1664,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.18", "capture": "L0",
+                    "version": "0.9.19", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1740,7 +1771,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.18",
+                    "version": "0.9.19",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2338,6 +2369,7 @@ class Handler(BaseHTTPRequestHandler):
 
             text = ""
             files_list = []
+            client_geo = {}
 
             if "multipart/form-data" in ctype.lower():
                 body = self.rfile.read(length)
@@ -2357,6 +2389,9 @@ class Handler(BaseHTTPRequestHandler):
                     if field == "route":
                         c = value.decode("utf-8", "replace").strip()
                         route = ROUTE_ALIASES.get(c, c) or route
+                        continue
+                    if field in ("geo_lat", "geo_lon", "geo_alt", "geo_src"):
+                        client_geo[field] = value.decode("utf-8", "replace").strip()
                         continue
                     if file_m and file_m.group(1):
                         fname = safe_name(file_m.group(1))
@@ -2380,7 +2415,7 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     text = body.decode("utf-8", "replace")
 
-            record = write_record(route, text, files_list=files_list)
+            record = write_record(route, text, files_list=files_list, client_geo=client_geo)
             # 收集箱内容：异步触发 AI 自动归类落盘（不阻塞前端响应）
             if record.get("route") == "inbox":
                 threading.Thread(
