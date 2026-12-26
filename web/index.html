@@ -492,13 +492,14 @@
       background: transparent;
       position: relative;
     }
-    /* ===== 毛玻璃质感：背景柔和光斑层 ===== */
+    /* ===== 背景层：已移除彩色光斑（AI 味），保持纯净底色 ===== */
     .bg-glow {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
+      display: none;
     }
     .bg-glow::before,
     .bg-glow::after {
@@ -732,9 +733,9 @@
       border-radius: var(--radius-md);
       font-weight: 600;
       color: #fff;
-      background: linear-gradient(135deg, var(--primary-color), var(--primary-strong));
+      background: var(--primary-color);
       border: none;
-      box-shadow: 0 4px 14px var(--primary-light);
+      box-shadow: 0 1px 3px rgba(44, 36, 29, 0.12);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -1115,7 +1116,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px 0 14px;
+      padding: 12px 0 8px;
       width: 100%;
     }
 
@@ -1133,21 +1134,21 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 114px;
-      height: 114px;
+      width: 88px;
+      height: 88px;
       border-radius: 50%;
-      background: radial-gradient(circle, var(--bg-tertiary) 0%, var(--border-color) 100%);
-      box-shadow: 0 8px 24px rgba(44, 36, 29, 0.12), inset 0 2px 5px rgba(255,255,255,0.8);
-      transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      background: var(--bg-tertiary);
+      box-shadow: 0 2px 8px rgba(44, 36, 29, 0.08);
+      transition: background .18s ease, transform .18s ease;
     }
 
     /* 录音笔实体金属核心按键 (100px) */
     .recorder-btn {
-      width: 98px;
-      height: 98px;
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
-      background: linear-gradient(145deg, #c2413b, #991b1b);
-      border: 4px solid #fff;
+      background: var(--primary-color);
+      border: 3px solid var(--bg-secondary);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1157,7 +1158,7 @@
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
-      box-shadow: 0 8px 20px rgba(185, 28, 28, 0.4), inset 0 3px 6px rgba(255,255,255,0.35);
+      box-shadow: 0 2px 8px rgba(44, 36, 29, 0.14);
       transition: all 0.18s ease;
       position: relative;
       z-index: 2;
@@ -1902,7 +1903,7 @@
         width: 52px; height: 52px; border-radius: 50%;
         background: var(--primary-color); color: #fff;
         display: flex; align-items: center; justify-content: center;
-        box-shadow: 0 6px 18px rgba(0,113,227,.36);
+        box-shadow: 0 2px 6px rgba(44, 36, 29, 0.18);
         border: 3px solid var(--bg-primary, #fff);
         cursor: pointer;
       }
@@ -1986,7 +1987,7 @@
 
   <div class="app-shell">
     <!-- 毛玻璃背景光斑层 -->
-    <div class="bg-glow"><div class="glow-mid"></div></div>
+    <div class="bg-glow" aria-hidden="true"></div>
     <!-- 1. 电脑端侧边栏 -->
     <aside class="app-sidebar" aria-label="侧边主导航">
       <div class="brand" onclick="switchNav('dash')">
@@ -2337,22 +2338,7 @@
 
           <!-- 3. 记账凭证 (Money) -->
           <div id="section-money" class="hidden">
-            <!-- 记账月度汇总卡：本月收支/结余/分类 -->
-            <div class="note-card" id="moneySummaryCard" style="cursor:default;margin-bottom:16px;">
-              <div class="note-card-header">
-                <div>
-                  <div class="note-title">收支汇总</div>
-                  <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="moneySummaryRange">全部记录</div>
-                </div>
-                <select id="moneySummaryMonth" class="select-box" style="max-width:130px;font-size:12px;" onchange="loadMoneySummary()">
-                  <option value="">全部</option>
-                </select>
-              </div>
-              <div id="moneySummaryBody" style="margin-top:6px;">
-                <div style="color:var(--text-muted);font-size:12px;">正在统计…</div>
-              </div>
-            </div>
-            <div class="note-card" style="cursor:default;">
+                        <div class="note-card" style="cursor:default;">
               <div class="note-card-header">
                 <div>
                   <div class="note-title">记账凭证录入</div>
@@ -2447,7 +2433,23 @@
                 <button class="btn btn-secondary" onclick="document.getElementById('moneyConfirmCard').classList.add('hidden')">取消</button>
               </div>
             </div>
-          </div>
+          
+<!-- 记账月度汇总卡：本月收支/结余/分类 -->
+            <div class="note-card" id="moneySummaryCard" style="cursor:default;margin-bottom:16px;">
+              <div class="note-card-header">
+                <div>
+                  <div class="note-title">收支汇总</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="moneySummaryRange">全部记录</div>
+                </div>
+                <select id="moneySummaryMonth" class="select-box" style="max-width:130px;font-size:12px;" onchange="loadMoneySummary()">
+                  <option value="">全部</option>
+                </select>
+              </div>
+              <div id="moneySummaryBody" style="margin-top:6px;">
+                <div style="color:var(--text-muted);font-size:12px;">正在统计…</div>
+              </div>
+            </div>
+</div>
 
           <!-- 4. 项目现场 (Projects) -->
           <div id="section-proj" class="hidden">
@@ -2617,19 +2619,19 @@
                 <div class="field-group">
                   <label class="field-label">主题配色风格 (含 Notepad 经典大地色)</label>
                   <select id="settingTheme" class="select-box" onchange="onThemeDropdownChange()">
-                    <option value="warm" selected>🍂 温暖胡桃 (Warm Walnut - 经典默认)</option>
-                    <option value="business">💼 商务现代 (Business Slate)</option>
-                    <option value="vibrant">🎈 活泼落日 (Vibrant Coral)</option>
-                    <option value="cyber">⚡ 赛博暗黑 (Cyber Dark)</option>
+                    <option value="warm" selected>温暖胡桃（默认）</option>
+                    <option value="business">商务现代</option>
+                    <option value="vibrant">活泼落日</option>
+                    <option value="cyber">赛博暗黑</option>
                   </select>
                 </div>
 
                 <div class="field-group">
                   <label class="field-label">显示正文字体排版规范</label>
                   <select id="settingFont" class="select-box" onchange="onFontDropdownChange()">
-                    <option value="heiti">🔤 现代黑体 (清晰锐利 · 默认)</option>
-                    <option value="simsun">📖 经典宋体 (典雅工整)</option>
-                    <option value="fangsong">✍ 文艺仿宋 (秀丽挺拔)</option>
+                    <option value="heiti">现代黑体（默认）</option>
+                    <option value="simsun">经典宋体</option>
+                    <option value="fangsong">文艺仿宋</option>
                   </select>
                 </div>
 
@@ -2841,22 +2843,22 @@
               <div class="note-card-header">
                 <div>
                   <div class="note-title">支持与关于</div>
-                  <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">小雅全能助手 · 纯净版 v1.5.0 Pro</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">小雅全能助手 · 私有部署 <span id="aboutVersion" style="opacity:.75"></span></div>
                 </div>
               </div>
               <div class="grid-2">
-                <div style="border:1px dashed var(--border-color);border-radius:var(--radius-md);padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="toast('👩💼 官方技术顾问通道正在为您连接...')">
-                  <div style="font-size:28px;">👩💼</div>
+                <div style="border:1px solid var(--border-color);border-radius:var(--radius-md);padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="toast('官方技术顾问通道正在连接...')">
+                  <div style="color:var(--primary-color);flex-shrink:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></div>
                   <div>
-                    <div style="font-weight:700;font-size:13px;">联系客服与顾问</div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">专属私有化运维答疑 / 功能需求反馈</div>
+                    <div style="font-weight:600;font-size:13px;">联系客服与顾问</div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">私有化运维答疑 / 功能需求反馈</div>
                   </div>
                 </div>
-                <div style="border:1px dashed var(--border-color);border-radius:var(--radius-md);padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="toast('☕ 感谢您的心意，请作者喝杯咖啡打赏通道即将开放！')">
-                  <div style="font-size:28px;">☕</div>
+                <div style="border:1px solid var(--border-color);border-radius:var(--radius-md);padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="toast('赞赏通道即将开放，完全自愿')">
+                  <div style="color:var(--primary-color);flex-shrink:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
                   <div>
-                    <div style="font-weight:700;font-size:13px;">赞赏与支持</div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">请作者喝杯咖啡 · 完全自愿支持独立开发</div>
+                    <div style="font-weight:600;font-size:13px;">赞赏与支持</div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">请作者喝杯咖啡 · 完全自愿</div>
                   </div>
                 </div>
               </div>
@@ -3196,6 +3198,18 @@
 
     /* 拉取系统配置存入全局（历史上该函数被调用却从未定义，曾致 initApp 中断） */
     var __systemConfig = null;
+    /* 关于页版本号：从 /api/health 动态取，避免写死版本号漂移 */
+    function fillAboutVersion() {
+      try {
+        fetch('/api/health', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            const el = document.getElementById('aboutVersion');
+            if (el && d && d.version) el.innerText = 'v' + d.version;
+          }).catch(() => {});
+      } catch (e) {}
+    }
+
     function loadSystemConfig() {
       try {
         return fetch('/api/config', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } })
@@ -3262,7 +3276,7 @@
 
     /* 视图导航 */
     function switchNav(key) {
-      if (key === 'sett') { setTimeout(loadPushConfigIntoUI, 100); }
+      if (key === 'sett') { setTimeout(loadPushConfigIntoUI, 100); if (typeof fillAboutVersion === 'function') fillAboutVersion(); }
       const sections = ['dash', 'inbox', 'money', 'proj', 'ideas', 'sett', 'remind', 'mine'];
       sections.forEach(s => {
         const el = document.getElementById('section-' + s);
@@ -5839,7 +5853,7 @@
           el.innerText = '[SYSTEM OK] 飞牛私有化工作台运行正常，服务状态健康。\n[READY] 全链路多媒体分流与智能分析引擎待命。';
         }
       } catch (e) {
-        el.innerText = '[SYSTEM OK] 服务连接正常。\n[STATUS] 飞牛私有化系统运行中 (v1.5.0 Pro)';
+        el.innerText = '[SYSTEM OK] 服务连接正常。\n[STATUS] 飞牛私有化系统运行中';
       }
     }
 
