@@ -409,6 +409,18 @@
     #quickMenu .dash-kpi-row { margin: 0; gap: 8px; }
     #quickMenu .kpi-tile { padding: 8px 4px; border-radius: 12px; }
     #quickMenu .kpi-num { font-size: 17px; }
+    /* 新闻类目 chip */
+    .news-cat {
+      flex-shrink: 0; border: 1px solid var(--border-color); background: var(--bg-secondary);
+      color: var(--text-secondary); font-size: 12px; padding: 0 10px; min-height: 30px;
+      border-radius: 15px; cursor: pointer; transition: background .15s ease, color .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .news-cat.on { background: var(--primary-color); color: #fff; border-color: var(--primary-color); }
+    .news-cat:active { transform: scale(.96); }
+    /* 全局点击反馈：所有可点卡片/按钮按下时轻微缩放，手感更实 */
+    .note-card:active, .quick-tile:active, .kpi-tile:active { transition: transform .1s ease; }
+    #section-dash .note-card[onclick]:active { transform: scale(.995); }
 
     /* ==========================================================================
        概念图质感还原 —— 背景氛围 / 卡片圆角阴影 / 天气大字 / 标题下划线
@@ -3762,19 +3774,21 @@
       html += '</div>';
       // 新闻
       const news = (d.news && d.news.items) || [];
+      window.__newsItems = news;
+      window.__newsCat = '全部';
       html += '<div>';
-      html += '<div onclick="toggleDashNews()" style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;display:flex;align-items:center;gap:5px;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:4px 0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M2 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-3h6z"/></svg> 热点新闻' + (d.news && d.news.total ? ' · ' + d.news.total + '条' : '') + '<span id="dashNewsChev" style="margin-left:auto;font-size:12px;color:var(--text-muted);">展开</span></div>';
+      html += '<div onclick="toggleDashNews()" style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;display:flex;align-items:center;gap:5px;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:4px 0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M2 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-3h6z"/></svg> 热点新闻' + (news.length ? ' · ' + news.length + '条' + ((d.news && d.news.total > news.length) ? '(共' + d.news.total + ')' : '') : '') + '<span id="dashNewsChev" style="margin-left:auto;font-size:12px;color:var(--text-muted);">展开</span></div>';
       if (news.length) {
         html += '<div style="position:relative;">';
         html += '<style>#dailyBriefingCard .news-scroll::-webkit-scrollbar{display:none;}</style>';
-        html += '<div id="dashNewsList" class="news-scroll" style="display:none;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none;">';
-        news.forEach(n => {
-          html += '<div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;padding:6px 8px;background:var(--bg-tertiary);border-radius:6px;">';
-          html += '<span style="color:var(--text-muted);font-size:12px;margin-right:3px;">[' + (n.time || '') + ']</span>';
-          html += '<span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + n.title + '</span>';
-          html += '</div>';
+        // 类目筛选（全部 + 后端给的类目），本地过滤零请求
+        const _cats = ['全部'].concat((d.news && d.news.cats) || []);
+        html += '<div id="dashNewsCats" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:7px;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none;">';
+        _cats.forEach((c, i) => {
+          html += '<button class="news-cat' + (i === 0 ? ' on' : '') + '" data-cat="' + c + '" onclick="filterDashNews(\'' + c + '\')">' + c + '</button>';
         });
         html += '</div>';
+        html += '<div id="dashNewsList" class="news-scroll" style="display:none;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none;"></div>';
         html += '<div style="position:absolute;bottom:0;left:0;right:0;height:28px;pointer-events:none;background:linear-gradient(to bottom, rgba(255,255,255,0), var(--bg-secondary));"></div>';
         html += '</div>';
       } else {
@@ -3784,7 +3798,7 @@
       return html;
     }
 
-    /* 日报新闻折叠：默认收起，点标题展开，让日报卡装进首屏 */
+    /* 日报新闻：折叠 + 类目筛选（本地过滤，零请求，切换即时） */
     function toggleDashNews() {
       const list = document.getElementById('dashNewsList');
       const chev = document.getElementById('dashNewsChev');
@@ -3792,6 +3806,41 @@
       const open = list.style.display !== 'none';
       list.style.display = open ? 'none' : 'flex';
       if (chev) chev.innerText = open ? '展开' : '收起';
+      if (!open) renderDashNews(window.__newsCat || '全部');
+    }
+
+    function filterDashNews(cat) {
+      window.__newsCat = cat;
+      document.querySelectorAll('#dashNewsCats .news-cat').forEach(b => {
+        b.classList.toggle('on', b.dataset.cat === cat);
+      });
+      renderDashNews(cat);
+    }
+
+    function renderDashNews(cat) {
+      const list = document.getElementById('dashNewsList');
+      if (!list) return;
+      const all = window.__newsItems || [];
+      const items = (cat && cat !== '全部') ? all.filter(n => (n.cat || '要闻') === cat) : all;
+      if (!items.length) {
+        list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px;">这个类目暂时没有内容</div>';
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      items.forEach(n => {
+        const d = document.createElement('div');
+        d.style.cssText = 'font-size:12.5px;color:var(--text-secondary);line-height:1.5;padding:6px 8px;background:var(--bg-tertiary);border-radius:6px;';
+        const t = document.createElement('span');
+        t.style.cssText = 'color:var(--text-muted);font-size:12px;margin-right:3px;';
+        t.textContent = '[' + (n.time || '') + ']';
+        const b = document.createElement('span');
+        b.style.cssText = 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;';
+        b.textContent = n.title || '';
+        d.appendChild(t); d.appendChild(b);
+        frag.appendChild(d);
+      });
+      list.innerHTML = '';
+      list.appendChild(frag);
     }
 
     function onGlobalFilterInput() {
@@ -4127,11 +4176,29 @@
           const alert=d.alerts&&d.alerts[0];
           const bad=alert&&alert.level!=='ok';
           // 只要 4 项：开机时长 / 内存 / CPU / 硬盘（其余不是重点，把空间让给主要内容）
-          const _up = d.uptime_zh || (d.uptime ? String(d.uptime).replace(/,/g,'').replace(/weeks?/g,'周').replace(/days?/g,'天').replace(/hours?/g,'小时').replace(/minutes?/g,'分') : '–');
+          // 开机只显示天数（用户要求），内存/CPU 两项
+          const _up = (d.uptime_days!=null) ? (d.uptime_days+'天') : (d.uptime_zh || '–');
           tiles.push(tile('开机',_up));
           tiles.push(tile('内存',(d.mem_used_pct!=null?d.mem_used_pct+'%':'–')));
           tiles.push(tile('CPU',(d.cpu_pct!=null?d.cpu_pct+'%':(d.load1!=null?d.load1:'–'))));
-          tiles.push(tile('硬盘',(d.disk_used_pct!=null?d.disk_used_pct+'%'+(d.disk_total?(' / '+d.disk_total):''):'–')));
+          // 硬盘：显示所有卷，不是只汇总一个
+          const _vols = d.volumes || [];
+          if (_vols.length) {
+            let vh = '<div style="width:100%;display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">';
+            _vols.forEach(v => {
+              const pc = v.pct!=null ? v.pct : 0;
+              const col = pc>=90 ? 'var(--danger-color)' : (pc>=75 ? '#c98a1b' : 'var(--text-primary)');
+              vh += '<span style="flex:1;min-width:84px;background:var(--bg-secondary);border-radius:8px;padding:5px 7px;">'
+                 +  '<span style="font-size:12px;color:var(--text-muted);">'+esc(v.name)+'</span>'
+                 +  '<b style="font-size:13px;color:'+col+';margin-left:4px;">'+pc+'%</b>'
+                 +  '<span style="font-size:12px;color:var(--text-muted);margin-left:3px;">'+(v.used||'')+'/'+(v.size||'')+'</span>'
+                 +  '</span>';
+            });
+            vh += '</div>';
+            tiles.push(vh);
+          } else {
+            tiles.push(tile('硬盘',(d.disk_used_pct!=null?d.disk_used_pct+'%'+(d.disk_total?(' / '+d.disk_total):''):'–')));
+          }
           if(upd) upd.textContent='更新于 '+String(d.ts||'').slice(11);
           if(bad){
             body.innerHTML=tiles.join('')+'<div style="width:100%;font-size:12px;color:var(--danger-color);margin-top:4px;">! '+esc(alert.msg)+'</div>';

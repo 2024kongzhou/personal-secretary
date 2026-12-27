@@ -66,6 +66,23 @@ for dev in ["nvme0n1", "sda"]:
 data["disks"] = disks
 
 # ---- 磁盘占用 ----
+# ---- 所有卷的容量明细（不只 /vol1）----
+vols = []
+try:
+    for line in sh("df -h 2>/dev/null").splitlines()[1:]:
+        f = line.split()
+        if len(f) < 6 or not f[0].startswith("/dev"):
+            continue
+        mp = f[-1]
+        if mp in ("/boot/efi",):
+            continue
+        name = {"/": "系统盘", "/vol1": "存储1", "/vol2": "存储2"}.get(mp, mp)
+        vols.append({"name": name, "mount": mp, "size": f[1],
+                     "used": f[2], "avail": f[3], "pct": num(f[4].rstrip("%"))})
+    data["volumes"] = vols
+except Exception:
+    pass
+
 df = sh("df -h /vol1 2>/dev/null | tail -1").split()
 pct = None
 if len(df) >= 5:
@@ -132,6 +149,10 @@ try:
         _zh += _n + _unit[_k]
     if _zh:
         data["uptime_zh"] = _zh
+    # 只算天数，前端显示"23天"这种
+    _secs = num(sh("cut -d. -f1 /proc/uptime 2>/dev/null"))
+    if _secs:
+        data["uptime_days"] = int(_secs // 86400)
 except Exception:
     pass
 

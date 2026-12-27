@@ -547,53 +547,76 @@ def _get_news():
     return items
 
 def _fetch_news_real():
-    """从真实源抓财经新闻(排除体育/娱乐/宗教),双源聚合:新浪7x24+华尔街见闻"""
+    """从真实源抓财经新闻(排除体育/娱乐/宗教),多源多频道聚合,每条带类目标签。
+
+    类目由**来源频道**决定(不是猜关键词),前端按 cat 做本地筛选,零额外请求。
+    """
     collected = []
-    # 源1: 新浪财经7x24直播(稳定,真实)
-    try:
-        url = ("https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=20"
-               "&zhibo_id=152&tag_id=0&dire=f&dpc=1")
-        d = _http_get_json(url)
-        for it in ((d.get("result") or {}).get("data", {})
-                   .get("feed", {}).get("list", []) or [])[:25]:
-            t = (it.get("rich_text") or it.get("text") or "").strip()
-            if t:
-                collected.append({"title": t[:90], "source": "新浪财经",
-                                  "time": (it.get("create_time") or "")[11:16]})
-    except Exception:
-        pass
-    # 源2: 华尔街见闻快讯(稳定,真实,全球化财经)
-    try:
-        url = "https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=20"
-        d = _http_get_json(url)
-        for it in (d.get("data") or {}).get("items", [])[:25]:
-            t = (it.get("content_text") or it.get("title") or "").strip()
-            if t:
-                # display_time 可能是时间戳(数字)或字符串,统一处理
+
+    def _wscn(channel, cat, limit=25):
+        """华尔街见闻快讯，channel 决定类目"""
+        try:
+            url = ("https://api-one-wscn.awtmt.com/apiv1/content/lives"
+                   f"?channel={channel}&limit={limit}")
+            d = _http_get_json(url)
+            for it in (d.get("data") or {}).get("items", [])[:limit]:
+                t = (it.get("content_text") or it.get("title") or "").strip()
+                if not t:
+                    continue
                 dt = it.get("display_time") or ""
-                tm = ""
                 if isinstance(dt, (int, float)):
                     tm = time.strftime("%H:%M", time.localtime(dt))
                 elif isinstance(dt, str) and len(dt) >= 16:
                     tm = dt[11:16]
+                else:
+                    tm = ""
                 collected.append({"title": t[:90], "source": "华尔街见闻",
-                                  "time": tm})
-    except Exception:
-        pass
+                                  "time": tm, "cat": cat})
+        except Exception as e:
+            logger.warning(f"新闻源 {channel} 失败: {e}")
+
+    # 源1: 新浪财经7x24直播(综合要闻)
+    try:
+        url = ("https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=30"
+               "&zhibo_id=152&tag_id=0&dire=f&dpc=1")
+        d = _http_get_json(url)
+        for it in ((d.get("result") or {}).get("data", {})
+                   .get("feed", {}).get("list", []) or [])[:30]:
+            t = (it.get("rich_text") or it.get("text") or "").strip()
+            if t:
+                collected.append({"title": t[:90], "source": "新浪财经",
+                                  "time": (it.get("create_time") or "")[11:16],
+                                  "cat": "要闻"})
+    except Exception as e:
+        logger.warning(f"新闻源 新浪财经 失败: {e}")
+
+    # 源2-5: 华尔街见闻各频道 → 各自的类目
+    _wscn("global-channel", "国际")
+    _wscn("a-stock-channel", "A股")
+    _wscn("us-stock-channel", "美股")
+
     # 过滤: 排除体育/娱乐/宗教(用户明确不要),保留财经/时政/科技/产业
     ban = ["体育", "足球", "篮球", "赛事", "联赛", "夺冠", "球员", "中超", "NBA",
            "世界杯", "奥运", "欧冠", "电竞", "游戏", "胜", "负", "战平", "进球",
            "娱乐", "明星", "影视", "电影", "综艺", "演唱会", "偶像", "出道",
            "宗教", "教会", "信仰", "寺庙", "祈祷"]
     filtered = [n for n in collected if not any(b in n["title"] for b in ban)]
-    # 去重(按标题)
+    # 去重(按标题前30字)
     seen, uniq = set(), []
     for n in filtered:
-        key = n["title"][:30]  # 前30字去重
+        key = n["title"][:30]
         if key not in seen:
             seen.add(key)
             uniq.append(n)
-    return {"items": uniq[:20], "ok": len(uniq) > 0, "total": len(uniq)}
+    # 按时间倒序(有时间的排前面)
+    uniq.sort(key=lambda x: x.get("time") or "", reverse=True)
+    cats = []
+    for n in uniq:
+        c = n.get("cat") or "要闻"
+        if c not in cats:
+            cats.append(c)
+    return {"items": uniq[:60], "ok": len(uniq) > 0,
+            "total": len(uniq), "cats": cats}
 
 
 # ========== 默认配置 ==========
@@ -1708,7 +1731,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.31"
+    server_version = "PersonalSecretary/0.9.32"
 
     def log_message(self, fmt, *args):
         return
@@ -1875,7 +1898,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.31", "capture": "L0",
+                    "version": "0.9.32", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1983,7 +2006,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.31",
+                    "version": "0.9.32",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
