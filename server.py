@@ -452,10 +452,11 @@ def _spark_sina_intraday(code):
         return []
 
 def _lunar_info(dt=None):
-    """农历日期 + 当前所处节气 + 干支生肖。
+    """农历日期 + 当天节气/节日（**只在当天显示**，像纸质月份牌）。
 
-    依赖 cnlunar，装在 data/vendor（挂载目录，容器重建不丢）。
-    当前节气取「最近一个已过的节气」，而不是"今天是不是节气日"。
+    节气：今天正好是节气日才返回；过了就不显示。
+    节日：法定节日 + 常见农历节日（元宵/腊八/重阳/七夕/中元/小年/除夕）当天才返回。
+    佛诞、大帝诞这类杂项已过滤。
     """
     try:
         vdir = str(DATA_DIR / "vendor")
@@ -469,20 +470,48 @@ def _lunar_info(dt=None):
         mname = (month_names[mi] + '月') if 0 <= mi < 12 else ''
         if getattr(a, 'isLunarLeapMonth', False):
             mname = '闰' + mname
-        terms = getattr(a, 'thisYearSolarTermsDic', {}) or {}
-        md = (now.month, now.day)
-        passed = sorted([(v, k) for k, v in terms.items() if v <= md])
-        if passed:
-            cur = passed[-1][1]
-        else:
-            cur = sorted(terms.items(), key=lambda kv: kv[1])[-1][0] if terms else ''
+
+        # 节气：只在当天
+        term = ''
+        t = getattr(a, 'todaySolarTerms', '') or ''
+        if t and t != '无':
+            term = t
+
+        # 节日：法定 + 常见农历节日（过滤宗教杂项）
+        WL = {"元宵节", "腊八节", "重阳节", "七夕", "中元节", "小年", "除夕"}
+        fest = ''
+        for fn in ('get_legalHolidays', 'get_otherLunarHolidays'):
+            try:
+                v = getattr(a, fn)() or ''
+            except Exception:
+                v = ''
+            if not v:
+                continue
+            for seg in str(v).split('-'):
+                seg = seg.strip()
+                if seg and (fn == 'get_legalHolidays' or seg in WL):
+                    fest = seg
+                    break
+            if fest:
+                break
+        # 除夕：cnlunar 只在腊月三十标，腊月小年（廿九）要自己判
+        if not fest:
+            try:
+                tmr = cnlunar.Lunar(now + timedelta(days=1), godType='8char')
+                if tmr.lunarMonth == 1 and tmr.lunarDay == 1:
+                    fest = '除夕'
+            except Exception:
+                pass
+
         return {
             'ok': True,
             'month_cn': mname,
             'day_cn': getattr(a, 'lunarDayCn', ''),
             'zodiac': getattr(a, 'chineseYearZodiac', ''),
             'ganzhi': getattr(a, 'year8Char', ''),
-            'term': cur,
+            'term_today': term,      # 只在节气当天有值
+            'festival_today': fest,  # 只在节日当天有值
+            'term': term,            # 兼容旧字段（= term_today）
         }
     except Exception as e:
         logger.warning(f"农历计算失败: {e}")
@@ -1917,7 +1946,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.37"
+    server_version = "PersonalSecretary/0.9.38"
 
     def log_message(self, fmt, *args):
         return
@@ -2084,7 +2113,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.37", "capture": "L0",
+                    "version": "0.9.38", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2194,7 +2223,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.37",
+                    "version": "0.9.38",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],

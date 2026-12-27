@@ -3840,7 +3840,11 @@
         if (_lu && _lu.ok) {
           const _lt = (_lu.month_cn || '') + (_lu.day_cn || '');
           if (_lt) html += '<span style="font-size:12px;color:var(--text-secondary);">' + _lt + '</span>';
-          if (_lu.term) html += '<span style="font-size:12px;color:var(--primary-color);">' + _lu.term + '</span>';
+          // 像纸质月份牌：只在当天显示节气/节日，过了就不显示
+          const _term = _lu.term_today || '';
+          const _fest = _lu.festival_today || '';
+          if (_fest) html += '<span style="font-size:12px;color:var(--primary-color);font-weight:600;">' + _fest + '</span>';
+          if (_term) html += '<span style="font-size:12px;color:var(--primary-color);font-weight:600;">' + _term + '</span>';
         }
         if (w.humidity !== null && w.humidity !== undefined && w.humidity !== '') {
           html += '<span style="color:var(--text-muted);font-size:12px;">湿度' + w.humidity + '%</span>';
