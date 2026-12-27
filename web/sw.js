@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.14.1-restore-capabilities';
+const CACHE_NAME = 'xiaoya-v2.15.2-layout';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

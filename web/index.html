@@ -309,7 +309,7 @@
       flex: 1; font-size: 14.5px; color: var(--text-primary); font-weight: 600; line-height: 1.4;
     }
     .hc-hint {
-      text-align: center; font-size: 11.5px; color: var(--text-secondary); margin-top: 10px;
+      text-align: center; font-size: 12px; color: var(--text-secondary); margin-top: 10px;
       letter-spacing: 0.3px;
     }
     [data-theme="vibrant"] .hero-capture-box { border-radius: 12px; }
@@ -340,10 +340,15 @@
       background: var(--bg-tertiary); border-radius: 14px;
     }
     .br-title {
-      font-size: 11px; font-weight: 700; color: var(--text-muted);
+      font-size: 12px; font-weight: 700; color: var(--text-muted);
       letter-spacing: 0.5px; margin-bottom: 8px;
     }
     .brief-reminders input[type="checkbox"] { accent-color: var(--primary-color); }
+    /* 触控目标 ≥44px：首页里可点的行（待办、项目进度、新闻标题） */
+    .brief-reminders label,
+    .brief-reminders [onclick] { min-height: 44px; display: flex; align-items: center; }
+    #dashProjectProgress [onclick] { min-height: 44px; display: flex; align-items: center; }
+    #dailyBriefingCard [onclick] { min-height: 44px; }
 
     /* 首页极简模式：隐藏搜索栏/筛选/PC顶部头（对齐概念图） */
     body.dash-mode .notes-list-toolbar,
@@ -371,7 +376,7 @@
       color: var(--text-primary); letter-spacing: -0.5px;
     }
     .kpi-label {
-      font-size: 11.5px; color: var(--text-muted); margin-top: 4px;
+      font-size: 12px; color: var(--text-muted); margin-top: 4px;
       letter-spacing: 0.3px;
     }
     .dash-quick-grid {
@@ -392,7 +397,7 @@
       box-shadow: var(--card-shadow-hover);
     }
     .quick-tile svg { width: 22px; height: 22px; color: var(--primary-color); }
-    .quick-tile span { font-size: 11.5px; color: var(--text-secondary); }
+    .quick-tile span { font-size: 12px; color: var(--text-secondary); }
 
     /* ==========================================================================
        概念图质感还原 —— 背景氛围 / 卡片圆角阴影 / 天气大字 / 标题下划线
@@ -538,7 +543,7 @@
       50% { transform: translate(40px,-30px) scale(1.08); }
     }
     /* 让主内容浮在光斑之上（排除fixed定位的header/nav，否则会破坏它们的固定定位） */
-    .app-shell > *:not(.bg-glow):not(.mobile-header):not(.mobile-bottom-nav) { position: relative; z-index: 1; }
+    .app-shell > *:not(.bg-glow):not(.mobile-header):not(.mobile-bottom-nav):not(.jarvis-bar) { position: relative; z-index: 1; }
 
     /* 1. 电脑端侧边栏 (232px) */
     .app-sidebar {
@@ -589,7 +594,7 @@
       white-space: nowrap;
     }
     .brand-copy small {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-muted);
       white-space: nowrap;
     }
@@ -601,7 +606,7 @@
     .nav-label {
       margin: 16px 10px 8px;
       color: var(--text-muted);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -880,7 +885,7 @@
       flex: 1;
     }
     .timeline-badge {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       padding: 3px 8px;
       border-radius: 6px;
@@ -899,7 +904,7 @@
       white-space: nowrap;
     }
     .timeline-time {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--text-muted);
       white-space: nowrap;
       flex-shrink: 0;
@@ -988,7 +993,7 @@
       border-top: 1px dashed var(--border-light);
     }
     .note-time {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--text-muted);
       display: flex;
       align-items: center;
@@ -999,7 +1004,7 @@
       background: var(--primary-light);
       border-radius: 6px;
       padding: 2px 7px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       display: inline-block;
     }
@@ -1098,10 +1103,11 @@
       background: var(--border-light);
     }
     .btn-pill {
-      height: 28px;
-      padding: 0 11px;
+      min-height: 40px;
+      height: 40px;
+      padding: 0 14px;
       border-radius: 999px;
-      font-size: 11.5px;
+      font-size: 12px;
       background: var(--bg-tertiary);
       color: var(--text-secondary);
       border: 1px solid var(--border-color);
@@ -1176,7 +1182,7 @@
     }
 
     .recorder-btn .recorder-sublabel {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.5px;
       margin-top: 4px;
@@ -1325,7 +1331,7 @@
     }
 
 .voice-hint {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--text-muted);
       margin-top: 8px;
       font-weight: 500;
@@ -1526,7 +1532,7 @@
         flex: 1;
       }
       .timeline-badge {
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 700;
         padding: 2px 6px;
         border-radius: 5px;
@@ -1589,7 +1595,7 @@
       .jarvis-bar {
         position: fixed;
         left: 0; right: 0;
-        bottom: calc(111px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(58px + env(safe-area-inset-bottom, 0px)); /* 紧贴导航栏顶，零空隙 */
         z-index: 99;
         padding: 8px 12px 6px;
         background: rgba(255, 253, 250, 0.97);
@@ -1602,18 +1608,18 @@
       }
       .jarvis-row { display: flex; gap: 8px; align-items: center; }
       .jarvis-row input {
-        flex: 1; min-width: 0; height: 42px;
+        flex: 1; min-width: 0; height: 44px;
         border: 1px solid var(--border-color);
-        border-radius: 21px;
+        border-radius: 22px;
         padding: 0 16px;
         background: var(--bg-secondary);
         color: var(--text-primary);
-        font-size: 14px;
+        font-size: 16px; /* ≥16px 防止 iOS 聚焦时自动放大页面 */
         outline: none;
       }
       .jarvis-row input:focus { border-color: var(--primary-color); }
       .jarvis-row button {
-        width: 42px; height: 42px; flex-shrink: 0;
+        width: 44px; height: 44px; flex-shrink: 0;
         border: 0; border-radius: 50%;
         background: var(--primary-color); color: #fff;
         display: flex; align-items: center; justify-content: center;
@@ -1622,7 +1628,7 @@
       }
       .jarvis-row button:disabled { opacity: .55; }
       .jarvis-row button.jb-ico {
-        width: 38px; height: 38px; flex-shrink: 0;
+        width: 44px; height: 44px; flex-shrink: 0;
         background: transparent; color: var(--text-secondary);
         border: 1px solid var(--border-color);
       }
@@ -1633,7 +1639,7 @@
       .jarvis-files:empty { display: none; }
       .jarvis-files .jf-chip {
         display: inline-flex; align-items: center; gap: 6px;
-        font-size: 11.5px; color: var(--text-secondary);
+        font-size: 12px; color: var(--text-secondary);
         background: var(--bg-tertiary); border-radius: 12px;
         padding: 4px 8px;
       }
@@ -1659,7 +1665,7 @@
         border: 0;
         background: none;
         color: var(--text-muted);
-        font-size: 10px;
+        font-size: 12px;
         font-weight: 600;
         display: flex;
         flex-direction: column;
@@ -1706,7 +1712,7 @@
     @media (max-width: 375px) {
       .content-scroller { padding: 8px 10px; }
       .timeline-label { font-size: 12.5px; }
-      .m-nav-item { font-size: 9px; }
+      .m-nav-item { font-size: 12px; }
       .m-nav-item .m-icon { font-size: 16px; }
       .mobile-header h1 { font-size: 15px !important; }
     }
@@ -1749,7 +1755,7 @@
       background: #1c1917;
       color: #e6a15f;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11.5px;
+      font-size: 12px;
       line-height: 1.6;
       padding: 14px;
       border-radius: var(--radius-sm);
@@ -1803,7 +1809,7 @@
   gap: 4px;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
   background: rgba(16, 185, 129, 0.15);
   color: #34d399;
   border: 1px solid rgba(16, 185, 129, 0.3);
@@ -1889,13 +1895,13 @@
         font-family: var(--font-family);
       }
       .wb-cmd-esc {
-        font-size: 11px; color: var(--text-muted);
+        font-size: 12px; color: var(--text-muted);
         border: 1px solid var(--border-color); border-radius: 6px;
         padding: 2px 7px; background: var(--bg-tertiary);
       }
       .wb-cmd-list { overflow-y: auto; padding: 8px; }
       .wb-cmd-empty { padding: 28px 16px; text-align: center; color: var(--text-muted); font-size: 13px; }
-      .wb-cmd-group { font-size: 11px; color: var(--text-muted); padding: 8px 10px 4px; letter-spacing: .4px; }
+      .wb-cmd-group { font-size: 12px; color: var(--text-muted); padding: 8px 10px 4px; letter-spacing: .4px; }
       .wb-cmd-item {
         display: flex; align-items: center; gap: 12px;
         padding: 11px 12px; border-radius: 10px; cursor: pointer;
@@ -1911,11 +1917,11 @@
       .wb-cmd-item .wb-ico svg { width: 17px; height: 17px; }
       .wb-cmd-item .wb-txt { flex: 1; min-width: 0; }
       .wb-cmd-item .wb-txt b { display: block; font-weight: 600; }
-      .wb-cmd-item .wb-txt small { display: block; color: var(--text-muted); font-size: 11px; margin-top: 1px; }
-      .wb-cmd-item .wb-key { font-size: 11px; color: var(--text-muted); }
+      .wb-cmd-item .wb-txt small { display: block; color: var(--text-muted); font-size: 12px; margin-top: 1px; }
+      .wb-cmd-item .wb-key { font-size: 12px; color: var(--text-muted); }
       .wb-cmd-foot {
         padding: 8px 14px; border-top: 1px solid var(--border-color);
-        font-size: 11px; color: var(--text-muted); display: flex; gap: 16px;
+        font-size: 12px; color: var(--text-muted); display: flex; gap: 16px;
       }
 
       /* 2) 工具卡与数据工具 */
@@ -1941,7 +1947,7 @@
       }
       .wb-tool-btn .wb-ico svg { width: 20px; height: 20px; }
       .wb-tool-btn b { font-size: 13px; color: var(--text-primary); font-weight: 600; }
-      .wb-tool-btn small { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+      .wb-tool-btn small { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
 
       /* 3) KPI 副信息 */
       .kpi-tile { position: relative; }
@@ -2003,7 +2009,7 @@
         font-size: 13px; line-height: 1.7; color: var(--text-primary);
         white-space: pre-wrap;
       }
-      .wb-polish-out .wb-label { font-size: 11px; color: var(--primary-color); font-weight: 600; }
+      .wb-polish-out .wb-label { font-size: 12px; color: var(--primary-color); font-weight: 600; }
 
       @keyframes wbFadeIn { from { opacity: 0; } to { opacity: 1; } }
       @keyframes wbPopIn { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -2034,7 +2040,7 @@
       <input type="password" id="loginToken" placeholder="访问令牌" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid rgba(255,255,255,0.15);border-radius:8px;background:rgba(255,255,255,0.08);color:#fff;font-size:14px;margin-bottom:12px;outline:none;">
       <!-- 信任此设备时长选择：避免每次重复输密码 -->
       <div style="margin-bottom:12px;text-align:left;">
-        <div style="color:#86868b;font-size:11.5px;margin-bottom:6px;">信任此设备，免登录时长</div>
+        <div style="color:#86868b;font-size:12px;margin-bottom:6px;">信任此设备，免登录时长</div>
         <div id="trustDurationChips" style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="trust-chip" data-days="0" style="flex:1;min-width:56px;padding:7px 4px;font-size:12px;border:1px solid rgba(255,255,255,0.18);border-radius:7px;background:transparent;color:#c8cdd8;cursor:pointer;">本次</button>
           <button type="button" class="trust-chip" data-days="3" style="flex:1;min-width:56px;padding:7px 4px;font-size:12px;border:1px solid rgba(255,255,255,0.18);border-radius:7px;background:transparent;color:#c8cdd8;cursor:pointer;">3天</button>
@@ -2047,14 +2053,14 @@
       <div id="passkeyLoginArea" style="display:none;margin-top:12px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
           <div style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></div>
-          <span style="color:#5a6170;font-size:11px;">或</span>
+          <span style="color:#5a6170;font-size:12px;">或</span>
           <div style="flex:1;height:1px;background:rgba(255,255,255,0.12);"></div>
         </div>
         <button onclick="passkeyLogin()" style="width:100%;padding:11px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:8px;color:#fff;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           人脸 / 指纹登录
         </button>
-        <p id="passkeyLoginError" style="color:#ff3b30;font-size:11.5px;margin:8px 0 0;display:none;"></p>
+        <p id="passkeyLoginError" style="color:#ff3b30;font-size:12px;margin:8px 0 0;display:none;"></p>
       </div>
       <p id="loginError" style="color:#ff3b30;font-size:12px;margin:12px 0 0;display:none;">令牌错误，请重试</p>
       <p style="color:#5a6170;font-size:10.5px;margin:14px 0 0;line-height:1.4;">信任后本机免输令牌，可随时在「我的-设置」退出信任</p>
@@ -2167,7 +2173,7 @@
                 <div style="display:flex;align-items:center;gap:8px;">
                   <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-warm)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                   <div class="note-title" style="font-size:15px;">今日日报</div>
-                  <span style="font-size:11px;color:var(--text-muted);" id="briefingUpdateTime"></span>
+                  <span style="font-size:12px;color:var(--text-muted);" id="briefingUpdateTime"></span>
                 </div>
                 <button class="btn-pill" onclick="loadBriefing()" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> 刷新</button>
               </div>
@@ -2175,7 +2181,7 @@
               <div class="brief-reminders">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
                   <div class="br-title" style="margin-bottom:0;">今日提醒</div>
-                  <div id="todayExecPct" style="font-size:11px;font-weight:700;color:var(--primary-color);"></div>
+                  <div id="todayExecPct" style="font-size:12px;font-weight:700;color:var(--primary-color);"></div>
                 </div>
                 <div id="todayExecBar" style="height:6px;background:var(--bg-tertiary);border-radius:3px;overflow:hidden;margin-bottom:10px;display:none;">
                   <div id="todayExecFill" style="height:100%;background:linear-gradient(90deg,#e8833a,#d9662a);border-radius:3px;width:0%;transition:width .4s ease;"></div>
@@ -2250,7 +2256,7 @@
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><circle cx="6" cy="7" r="1" fill="currentColor"/><circle cx="6" cy="17" r="1" fill="currentColor"/></svg>
                 <b style="font-size:14px;">NAS 状态</b>
-                <span id="wbNasUpdate" style="margin-left:auto;font-size:11px;color:var(--text-muted);"></span>
+                <span id="wbNasUpdate" style="margin-left:auto;font-size:12px;color:var(--text-muted);"></span>
               </div>
               <div id="wbNasBody" style="display:flex;flex-wrap:wrap;gap:10px;">
                 <div style="color:var(--text-muted);font-size:12px;">加载中…</div>
@@ -2263,7 +2269,7 @@
                 <div style="display:flex;align-items:center;gap:8px;">
                   <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
                   <div class="note-title" style="font-size:14px;">项目进度</div>
-                  <span style="font-size:11px;color:var(--text-muted);">点击进度条可调整</span>
+                  <span style="font-size:12px;color:var(--text-muted);">点击进度条可调整</span>
                 </div>
               </div>
               <div id="dashProjProgressList" style="display:flex;flex-direction:column;gap:10px;">
@@ -2277,7 +2283,7 @@
                 <div style="display:flex;align-items:center;gap:8px;">
                   <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/><path d="M9 18h6M10 22h4"/></svg>
                   <div class="note-title" style="font-size:14px;">今日洞察</div>
-                  <span style="font-size:11px;color:var(--text-muted);" id="insightModelTag"></span>
+                  <span style="font-size:12px;color:var(--text-muted);" id="insightModelTag"></span>
                 </div>
                 <button class="btn-pill" onclick="loadInsight(true)" title="重新生成今日建议">生成</button>
               </div>
@@ -2292,7 +2298,7 @@
                 <div style="display:flex;align-items:center;gap:8px;">
                   <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                   <div class="note-title" style="font-size:14px;">AI 复盘</div>
-                  <span style="font-size:11px;color:var(--text-muted);" id="reviewModelTag"></span>
+                  <span style="font-size:12px;color:var(--text-muted);" id="reviewModelTag"></span>
                 </div>
                 <button class="btn-pill" onclick="loadReview(true)" title="重新生成本周复盘">生成</button>
               </div>
@@ -2370,7 +2376,7 @@
                   <input type="file" id="inboxFileGeneral" multiple style="display:none;" onchange="onFileSelected(this, 'inboxFileName')">
                 </label>
               </div>
-              <div id="inboxFileName" style="font-size:11px;color:var(--primary-color);margin-bottom:8px;"></div>
+              <div id="inboxFileName" style="font-size:12px;color:var(--primary-color);margin-bottom:8px;"></div>
 
               <div class="voice-control-box">
                 <div class="recorder-deck" id="inboxRecorderDeck">
@@ -2398,7 +2404,7 @@
               <div class="note-card-header">
                 <div>
                   <div class="note-title">AI 智能分析结论</div>
-                  <div style="font-size:11.5px;color:var(--text-muted);" id="analysisModelTag">候选归档与要素推断</div>
+                  <div style="font-size:12px;color:var(--text-muted);" id="analysisModelTag">候选归档与要素推断</div>
                 </div>
               </div>
               <div id="analysisDetails" style="font-size:13px;line-height:1.6;"></div>
@@ -2423,7 +2429,7 @@
               </div>
 
               <div id="accountManagerPanel" class="hidden" style="margin-bottom:14px;padding:14px;background:var(--bg-tertiary);border-radius:var(--radius-md);">
-                <div style="font-size:11.5px;font-weight:700;margin-bottom:8px;">自定义类目增删</div>
+                <div style="font-size:12px;font-weight:700;margin-bottom:8px;">自定义类目增删</div>
                 <div style="display:flex;gap:8px;margin-bottom:10px;">
                   <input type="text" id="newAccountCatInput" placeholder="输入新类目 (如：工程备用金)">
                   <button class="btn btn-primary" style="height:42px;" onclick="addAccountCategoryAction()">+ 添加</button>
@@ -2444,7 +2450,7 @@
                   <input type="file" id="moneyFileGeneral" multiple style="display:none;" onchange="onFileSelected(this, 'moneyFileName')">
                 </label>
               </div>
-              <div id="moneyFileName" style="font-size:11px;color:var(--primary-color);margin-bottom:8px;"></div>
+              <div id="moneyFileName" style="font-size:12px;color:var(--primary-color);margin-bottom:8px;"></div>
 
               <div class="voice-control-box">
                 <div class="recorder-deck" id="moneyRecorderDeck">
@@ -2538,7 +2544,7 @@
               </div>
 
               <div id="projectManagerPanel" class="hidden" style="margin-bottom:14px;padding:14px;background:var(--bg-tertiary);border-radius:var(--radius-md);">
-                <div style="font-size:11.5px;font-weight:700;margin-bottom:8px;">项目名称管理</div>
+                <div style="font-size:12px;font-weight:700;margin-bottom:8px;">项目名称管理</div>
                 <div style="display:flex;gap:8px;margin-bottom:10px;">
                   <input type="text" id="newProjectNameInput" placeholder="输入新项目名称">
                   <button class="btn btn-primary" style="height:42px;" onclick="addProjectAction()">+ 新建</button>
@@ -2559,7 +2565,7 @@
                   <input type="file" id="projFileGeneral" multiple style="display:none;" onchange="onFileSelected(this, 'projFileName')">
                 </label>
               </div>
-              <div id="projFileName" style="font-size:11px;color:var(--primary-color);margin-bottom:8px;"></div>
+              <div id="projFileName" style="font-size:12px;color:var(--primary-color);margin-bottom:8px;"></div>
 
               <div class="voice-control-box">
                 <div class="recorder-deck" id="projRecorderDeck">
@@ -2636,7 +2642,7 @@
                   <input type="file" id="ideasFileGeneral" multiple style="display:none;" onchange="onFileSelected(this, 'ideasFileName')">
                 </label>
               </div>
-              <div id="ideasFileName" style="font-size:11px;color:var(--primary-color);margin-bottom:4px;"></div>
+              <div id="ideasFileName" style="font-size:12px;color:var(--primary-color);margin-bottom:4px;"></div>
 
               <!-- 随想 Memos 专业录音笔大按键 -->
               <div class="voice-control-box">
@@ -2765,7 +2771,7 @@
                 <div class="field-group">
                   <label class="field-label">API 接入 Endpoint (服务网关地址)</label>
                   <input type="text" id="cfgAiUrl" value="https://token.sensenova.cn/v1" oninput="markSettingDirty()">
-                  <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" id="aiEndpointSubtitle">默认网关: https://token.sensenova.cn/v1</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;" id="aiEndpointSubtitle">默认网关: https://token.sensenova.cn/v1</div>
                 </div>
 
                 <div class="field-group">
@@ -2774,7 +2780,7 @@
                     <input type="password" id="cfgAiKey" placeholder="请输入 API Key（留空则保持原有配置）" oninput="markSettingDirty()" style="flex:1;">
                     <button class="btn btn-secondary" style="height:42px;width:42px;padding:0;" onclick="togglePasswordVisibility('cfgAiKey', this)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
                   </div>
-                  <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">密钥仅保存在内网宿主机，绝不外泄给第三方</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">密钥仅保存在内网宿主机，绝不外泄给第三方</div>
                 </div>
               </div>
             </div>
@@ -2803,7 +2809,7 @@
                 <div class="field-group">
                   <label class="field-label" id="cfgPushWebhookLabel">企业微信 Webhook 地址</label>
                   <input type="text" id="cfgPushWebhook" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..." oninput="markSettingDirty()">
-                  <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" id="cfgPushHint">在企业微信群里「添加机器人」即可拿到 webhook 地址</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;" id="cfgPushHint">在企业微信群里「添加机器人」即可拿到 webhook 地址</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
                   <button class="btn btn-primary" style="flex:1;" onclick="savePushConfig()">保存推送配置</button>
@@ -2858,7 +2864,7 @@
                   <div style="font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;">
                     <span style="color:var(--success-color);">●</span> 专属安全加密隧道
                   </div>
-                  <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;line-height:1.6;">
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.6;">
                     访问地址：<b style="color:var(--primary-color);">https://m.keyi.de5.net</b><br>
                     连接状态：<span style="color:var(--success-color);font-weight:600;">已建立安全双向加密通道 (TLS 1.3)</span><br>
                     通道类型：Cloudflare Zero Trust 专用安全网关
@@ -2869,7 +2875,7 @@
                   <div style="font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;">
                     <span style="color:var(--success-color);">●</span> 私有数据安全隔离
                   </div>
-                  <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;line-height:1.6;">
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.6;">
                     数据归属：<b>本地 NAS 独占持久化</b><br>
                     资产隔离：多模态原件严格本地隔离存储<br>
                     数据库状态：SQLite 事务引擎运行正常
@@ -2921,14 +2927,14 @@
                   <div style="color:var(--primary-color);flex-shrink:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></div>
                   <div>
                     <div style="font-weight:600;font-size:13px;">联系客服与顾问</div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">私有化运维答疑 / 功能需求反馈</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">私有化运维答疑 / 功能需求反馈</div>
                   </div>
                 </div>
                 <div style="border:1px solid var(--border-color);border-radius:var(--radius-md);padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="toast('赞赏通道即将开放，完全自愿')">
                   <div style="color:var(--primary-color);flex-shrink:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
                   <div>
                     <div style="font-weight:600;font-size:13px;">赞赏与支持</div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">请作者喝杯咖啡 · 完全自愿</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">请作者喝杯咖啡 · 完全自愿</div>
                   </div>
                 </div>
               </div>
@@ -2968,7 +2974,7 @@
               </div>
               <div id="passkeyStatusText" style="font-size:13px;color:var(--text-secondary);margin:12px 0;">正在读取...</div>
               <div id="passkeyActionArea"></div>
-              <p style="font-size:11px;color:var(--text-muted);margin:10px 0 0;line-height:1.4;">需通过 HTTPS 域名访问（如 m.keyi.de5.net）。人脸凭据绑定域名，换域名需重新注册。</p>
+              <p style="font-size:12px;color:var(--text-muted);margin:10px 0 0;line-height:1.4;">需通过 HTTPS 域名访问（如 m.keyi.de5.net）。人脸凭据绑定域名，换域名需重新注册。</p>
             </div>
             <div style="padding-bottom:30px;"></div>
           </div>
@@ -3128,7 +3134,7 @@
         <button class="btn-pill" onclick="closeQuickCapture()" style="font-size:12px;">关闭</button>
       </div>
       <textarea id="qcInput" placeholder="随手记、工作交代、要提醒的事… 语音/照片也行" style="width:100%;min-height:90px;resize:vertical;padding:10px;border-radius:10px;border:1px solid var(--bg-tertiary);background:var(--bg-primary);color:var(--text-primary);font-size:13px;line-height:1.5;"></textarea>
-      <div id="qcFileName" style="font-size:11px;color:var(--primary-color);margin:6px 0;"></div>
+      <div id="qcFileName" style="font-size:12px;color:var(--primary-color);margin:6px 0;"></div>
       <div style="display:flex;gap:8px;margin:8px 0 12px;">
         <button class="btn btn-secondary" style="flex:1;font-size:12px;" onclick="openPhotoPicker('qc')">拍照/相册</button>
         <button class="btn btn-secondary" style="flex:1;font-size:12px;" onclick="qcRecordVoice()">语音录入</button>
@@ -3670,7 +3676,7 @@
       // 天气（对齐概念图：卡内紧凑一行小字，图标+温度，不占大块）
       const w = d.weather || {};
       html += '<div style="margin-bottom:10px;">';
-      html += '<div style="font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:0.5px;margin-bottom:6px;display:flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><path d="M17.66 5.34l1.41-1.41"/></svg> 天气</div>';
+      html += '<div style="font-size:12px;font-weight:700;color:var(--text-muted);letter-spacing:0.5px;margin-bottom:6px;display:flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><path d="M17.66 5.34l1.41-1.41"/></svg> 天气</div>';
       if (w.ok) {
         // 紧凑一行：温度 + 天气描述 + 湿度，整体小字不抢视觉
         html += '<div style="display:flex;align-items:baseline;gap:8px;font-size:13px;color:var(--text-secondary);">';
@@ -3687,7 +3693,7 @@
       // 行情
       const qs = d.quotes || [];
       html += '<div style="margin-bottom:10px;">';
-      html += '<div style="font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:0.5px;margin-bottom:6px;display:flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> 行情</div>';
+      html += '<div style="font-size:12px;font-weight:700;color:var(--text-muted);letter-spacing:0.5px;margin-bottom:6px;display:flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> 行情</div>';
       if (qs.length && qs.some(q => q.ok)) {
         // 行情区: 横排一行,竖线分隔,数值用主题强调色(对标效果图); 小屏走 .brief-market-row 的2x2
         html += '<div class="brief-market-row">';
@@ -3696,11 +3702,11 @@
           const up = (q.change_pct || 0) >= 0;
           const nm = q.name || '';
           const isMetal = (nm.indexOf('黄金') >= 0 || nm.indexOf('白银') >= 0);
-          const unit = isMetal ? '<span style="font-size:9px;color:var(--text-muted);"> 元/克</span>' : '';
+          const unit = isMetal ? '<span style="font-size:12px;color:var(--text-muted);"> 元/克</span>' : '';
           html += '<div style="flex:1;text-align:center;padding:2px 4px;">';
-          html += '<div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">' + nm + '</div>';
+          html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:3px;">' + nm + '</div>';
           html += '<div style="font-size:15px;font-weight:700;color:var(--accent-color);white-space:nowrap;">' + q.price + unit + '</div>';
-          html += '<div style="font-size:11px;color:' + (up ? '#e5484d' : '#30a46c') + ';margin-top:2px;">' + (up ? '▲' : '▼') + ' ' + Math.abs(q.change_pct || 0) + '%</div>';
+          html += '<div style="font-size:12px;color:' + (up ? '#e5484d' : '#30a46c') + ';margin-top:2px;">' + (up ? '▲' : '▼') + ' ' + Math.abs(q.change_pct || 0) + '%</div>';
           html += '</div>';
         });
         html += '</div>';
@@ -3708,21 +3714,21 @@
         html += '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg-tertiary);border-radius:8px;">';
         html += '<svg viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>';
         html += '<div><div style="font-size:12px;color:var(--text-secondary);font-weight:600;">行情暂不可用</div>';
-        html += '<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">数据源临时限流，点击上方刷新重试</div></div>';
+        html += '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">数据源临时限流，点击上方刷新重试</div></div>';
         html += '</div>';
       }
       html += '</div>';
       // 新闻
       const news = (d.news && d.news.items) || [];
       html += '<div>';
-      html += '<div style="font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:0.5px;margin-bottom:6px;display:flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M2 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-3h6z"/></svg> 热点新闻' + (d.news && d.news.total ? ' · ' + d.news.total + '条' : '') + '</div>';
+      html += '<div onclick="toggleDashNews()" style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;display:flex;align-items:center;gap:5px;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:4px 0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M2 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-3h6z"/></svg> 热点新闻' + (d.news && d.news.total ? ' · ' + d.news.total + '条' : '') + '<span id="dashNewsChev" style="margin-left:auto;font-size:12px;color:var(--text-muted);">展开</span></div>';
       if (news.length) {
         html += '<div style="position:relative;">';
         html += '<style>#dailyBriefingCard .news-scroll::-webkit-scrollbar{display:none;}</style>';
-        html += '<div style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none;" class="news-scroll">';
+        html += '<div id="dashNewsList" class="news-scroll" style="display:none;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none;">';
         news.forEach(n => {
           html += '<div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;padding:6px 8px;background:var(--bg-tertiary);border-radius:6px;">';
-          html += '<span style="color:var(--text-muted);font-size:11px;margin-right:3px;">[' + (n.time || '') + ']</span>';
+          html += '<span style="color:var(--text-muted);font-size:12px;margin-right:3px;">[' + (n.time || '') + ']</span>';
           html += '<span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + n.title + '</span>';
           html += '</div>';
         });
@@ -3734,6 +3740,16 @@
       }
       html += '</div>';
       return html;
+    }
+
+    /* 日报新闻折叠：默认收起，点标题展开，让日报卡装进首屏 */
+    function toggleDashNews() {
+      const list = document.getElementById('dashNewsList');
+      const chev = document.getElementById('dashNewsChev');
+      if (!list) return;
+      const open = list.style.display !== 'none';
+      list.style.display = open ? 'none' : 'flex';
+      if (chev) chev.innerText = open ? '展开' : '收起';
     }
 
     function onGlobalFilterInput() {
@@ -3931,12 +3947,12 @@
                 <div style="font-weight:600;font-size:13.5px;color:var(--text-primary);text-decoration:${isDone ? 'line-through' : 'none'};word-break:break-all;">
                   ${item.content}
                 </div>
-                <div style="font-size:11px;color:${isDone ? 'var(--text-muted)' : 'var(--primary-color)'};margin-top:2px;">
+                <div style="font-size:12px;color:${isDone ? 'var(--text-muted)' : 'var(--primary-color)'};margin-top:2px;">
                   ${dueStr}
                 </div>
               </div>
             </div>
-            <button class="btn-pill" style="padding:4px 8px;font-size:11px;color:var(--danger-color, #ef4444);" onclick="deleteReminderItem('${item.id}')">删除</button>
+            <button class="btn-pill" style="padding:4px 8px;font-size:12px;color:var(--danger-color, #ef4444);" onclick="deleteReminderItem('${item.id}')">删除</button>
           </div>
         `;
       });
@@ -3975,7 +3991,7 @@
               <input type="checkbox" onclick="event.stopPropagation();toggleReminderDone('${item.id}')" style="cursor:pointer;transform:scale(1.1);">
               <span style="font-size:13px;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.content}</span>
             </div>
-            <span style="font-size:11px;color:var(--primary-color);white-space:nowrap;">${dueStr}</span>
+            <span style="font-size:12px;color:var(--primary-color);white-space:nowrap;">${dueStr}</span>
           </div>
         `;
       });
@@ -4016,7 +4032,7 @@
         const [h,m]=await Promise.all([getJSON('/api/nas-health'),getJSON('/api/media-audit')]);
         const tiles=[];
         const tile=(label,val,color)=>'<div style="flex:1;min-width:88px;background:var(--bg-secondary);border-radius:10px;padding:10px 12px;">'+
-          '<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">'+label+'</div>'+
+          '<div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">'+label+'</div>'+
           '<div style="font-size:16px;font-weight:600;'+(color?('color:'+color):'')+'">'+val+'</div></div>';
         if(h.ok && h.health){
           const d=h.health;
@@ -4931,7 +4947,7 @@
             const transcriptText = (r.original_text || r.transcription || r.content || '').trim();
             const transcriptHtml = transcriptText ? `
               <div style="margin-top:10px;padding:10px 12px;background:var(--bg-primary);border-radius:6px;border:1px solid var(--border-color);font-size:12.5px;line-height:1.6;color:var(--text-primary);">
-                <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> 录音转写文本:</div>
+                <div style="font-size:12px;color:var(--text-muted);font-weight:700;margin-bottom:4px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> 录音转写文本:</div>
                 <div>${transcriptText}</div>
               </div>
             ` : '';
@@ -4940,7 +4956,7 @@
                 <div style="font-weight:700;font-size:12px;margin-bottom:8px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 原始语音录音 (${audioFiles.length} 条):</div>
                 ${audioFiles.map(af => `
                   <audio controls src="/api/files/${af.path}" style="width:100%;height:36px;margin-bottom:6px;"></audio>
-                  <div style="margin-bottom:8px;font-size:11px;color:var(--text-muted);display:flex;justify-content:space-between;">
+                  <div style="margin-bottom:8px;font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
                     <span>文件: ${af.name || af.path}</span>
                     <a href="/api/files/${af.path}" target="_blank" style="color:var(--primary-color);font-weight:600;text-decoration:none;">下载音频</a>
                   </div>
@@ -5073,13 +5089,13 @@
         const hasAudio = fileNames.some(f => /\.(webm|mp3|wav)$/i.test(f));
         const imgCount = fileNames.filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f)).length;
         if (hasAudio) {
-          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 语音</span>`;
+          fileBadge = `<span style="font-size:12px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 语音</span>`;
         } else if (imgCount > 1) {
-          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> ${imgCount}图</span>`;
+          fileBadge = `<span style="font-size:12px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> ${imgCount}图</span>`;
         } else if (imgCount === 1) {
-          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 照片</span>`;
+          fileBadge = `<span style="font-size:12px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 照片</span>`;
         } else {
-          fileBadge = `<span style="font-size:11px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> 附件</span>`;
+          fileBadge = `<span style="font-size:12px;color:var(--primary-color);margin-left:6px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> 附件</span>`;
         }
       }
 
@@ -5093,7 +5109,7 @@
       if (r.location && r.location.lat != null && r.location.lon != null) {
         const la = r.location.lat, lo = r.location.lon;
         const locLabel = (r.location.label && r.location.label.trim()) ? r.location.label : `${la}, ${lo}`;
-        locBadge = `<a href="https://uri.amap.com/marker?position=${lo},${la}&name=${encodeURIComponent(r.original_text || '拍摄地点')}" target="_blank" onclick="event.stopPropagation()" style="font-size:11px;color:var(--primary-color);text-decoration:none;display:inline-flex;align-items:center;gap:3px;margin-left:8px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> ${locLabel}</a>`;
+        locBadge = `<a href="https://uri.amap.com/marker?position=${lo},${la}&name=${encodeURIComponent(r.original_text || '拍摄地点')}" target="_blank" onclick="event.stopPropagation()" style="font-size:12px;color:var(--primary-color);text-decoration:none;display:inline-flex;align-items:center;gap:3px;margin-left:8px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> ${locLabel}</a>`;
       }
 
       return `
@@ -5107,7 +5123,7 @@
           </div>
           <div class="note-footer">
             <span class="note-time"><span style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${timeStr}</span> ${fileBadge}${locBadge}</span>
-            <div style="font-size:11px;color:var(--text-muted);">${metaInfo || '点击查看/编辑'}</div>
+            <div style="font-size:12px;color:var(--text-muted);">${metaInfo || '点击查看/编辑'}</div>
           </div>
         </div>
       `;
@@ -5183,15 +5199,15 @@
         let html = `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
           <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
             <div style="font-size:20px;font-weight:700;color:var(--primary-color);">${recs.length}</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">条记录</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">条记录</div>
           </div>
           <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
             <div style="font-size:20px;font-weight:700;color:var(--primary-color);">${photoCount}</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">张照片</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">张照片</div>
           </div>
           <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
             <div style="font-size:20px;font-weight:700;color:var(--primary-color);">${money(projMoney)}</div>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">往来账 ${projMoneyCount}笔</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">往来账 ${projMoneyCount}笔</div>
           </div>
         </div>`;
         // 进度条
@@ -5201,7 +5217,7 @@
             <div style="height:100%;width:${pct}%;background:var(--primary-color);border-radius:6px;transition:width .3s;"></div>
           </div>
           <span style="font-size:13px;font-weight:700;color:var(--primary-color);">${pct}%</span>
-          <button class="btn-pill" onclick="setProjectProgress('${name.replace(/'/g, "\\'")}')" style="font-size:11px;">改</button>
+          <button class="btn-pill" onclick="setProjectProgress('${name.replace(/'/g, "\\'")}')" style="font-size:12px;">改</button>
         </div>`;
         if (!recs.length) {
           html += '<div style="color:var(--text-muted);font-size:12px;margin-top:8px;">该项目还没有归档记录。在上方录入框丢文字/照片就会存到这里。</div>';
@@ -5326,7 +5342,7 @@
           <div style="cursor:pointer;" onclick="setProjectProgress('${name}')" title="点击调整进度">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
               <span style="font-size:12.5px;font-weight:600;color:var(--text-primary);">${name}</span>
-              <span style="font-size:11px;font-weight:700;color:${color};">${pct}%</span>
+              <span style="font-size:12px;font-weight:700;color:${color};">${pct}%</span>
             </div>
             <div style="height:7px;background:var(--bg-tertiary);border-radius:4px;overflow:hidden;">
               <div style="height:100%;width:${pct}%;background:${color};border-radius:4px;transition:width .4s ease;"></div>
@@ -5350,7 +5366,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <div style="flex:1;cursor:pointer;" onclick="selectAndEnterProject('${name}')">
               <div style="font-weight:700;font-size:14px;color:var(--text-primary);"><span style="display:inline-flex;align-items:center;gap:4px;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg> ${name}</span></div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">点击进入专属档案与现场录入</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">点击进入专属档案与现场录入</div>
             </div>
             <div style="display:flex;gap:6px;">
               ${idx > 0 ? `<button class="btn-pill" onclick="moveProjectOrder(${idx}, -1)">▲</button>` : ''}
@@ -5363,7 +5379,7 @@
             <div style="flex:1;height:7px;background:var(--bg-tertiary);border-radius:4px;overflow:hidden;">
               <div style="height:100%;width:${pct}%;background:${barColor};border-radius:4px;transition:width .4s ease;"></div>
             </div>
-            <span style="font-size:11px;font-weight:700;color:${barColor};min-width:38px;text-align:right;">${pct}%</span>
+            <span style="font-size:12px;font-weight:700;color:${barColor};min-width:38px;text-align:right;">${pct}%</span>
           </div>
         </div>`;
       }).join('');
@@ -5548,25 +5564,25 @@
         const balColor = d.balance >= 0 ? 'var(--primary-color)' : '#e0483d';
         let html = `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
           <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
-            <div style="font-size:11px;color:var(--text-muted);">收入</div>
+            <div style="font-size:12px;color:var(--text-muted);">收入</div>
             <div style="font-size:15px;font-weight:700;color:#2ba84a;margin-top:2px;">${money(d.total_income)}</div>
           </div>
           <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
-            <div style="font-size:11px;color:var(--text-muted);">支出</div>
+            <div style="font-size:12px;color:var(--text-muted);">支出</div>
             <div style="font-size:15px;font-weight:700;color:#e0483d;margin-top:2px;">${money(d.total_expense)}</div>
           </div>
           <div style="text-align:center;padding:8px 4px;background:var(--bg-tertiary);border-radius:10px;">
-            <div style="font-size:11px;color:var(--text-muted);">结余</div>
+            <div style="font-size:12px;color:var(--text-muted);">结余</div>
             <div style="font-size:15px;font-weight:700;color:${balColor};margin-top:2px;">${money(d.balance)}</div>
           </div>
         </div>`;
         // 按月列表
         if (Array.isArray(d.by_month) && d.by_month.length) {
-          html += '<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">按月</div>';
+          html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">按月</div>';
           html += '<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px;">';
           d.by_month.forEach(m => {
             html += `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--border-color);">
-              <span style="color:var(--text-primary);">${m.month || '未知'} <span style="color:var(--text-muted);font-size:11px;">(${m.count}笔)</span></span>
+              <span style="color:var(--text-primary);">${m.month || '未知'} <span style="color:var(--text-muted);font-size:12px;">(${m.count}笔)</span></span>
               <span style="color:#e0483d;">支出 ${money(m.expense)}${m.income > 0 ? ' / <span style="color:#2ba84a;">收入 ' + money(m.income) + '</span>' : ''}</span>
             </div>`;
           });
@@ -5575,7 +5591,7 @@
         // 按月柱状图（纯CSS，无外部库）
         if (Array.isArray(d.by_month) && d.by_month.length > 1) {
           const maxV = Math.max.apply(null, d.by_month.map(m => Math.max(m.expense, m.income))) || 1;
-          html += '<div style="font-size:11.5px;color:var(--text-muted);margin:10px 0 6px;">近几个月趋势</div>';
+          html += '<div style="font-size:12px;color:var(--text-muted);margin:10px 0 6px;">近几个月趋势</div>';
           html += '<div style="display:flex;align-items:flex-end;gap:8px;height:100px;padding:6px 0;border-bottom:1px solid var(--border-color);">';
           d.by_month.slice().reverse().forEach(m => {
             const eH = Math.max(2, Math.round((m.expense / maxV) * 82));
@@ -5590,14 +5606,14 @@
             </div>`;
           });
           html += '</div>';
-          html += '<div style="display:flex;gap:12px;font-size:10px;color:var(--text-muted);margin-top:4px;"><span><span style="display:inline-block;width:8px;height:8px;background:#2ba84a;border-radius:2px;vertical-align:-1px;"></span> 收入</span><span><span style="display:inline-block;width:8px;height:8px;background:#e0483d;border-radius:2px;vertical-align:-1px;"></span> 支出</span></div>';
+          html += '<div style="display:flex;gap:12px;font-size:12px;color:var(--text-muted);margin-top:4px;"><span><span style="display:inline-block;width:8px;height:8px;background:#2ba84a;border-radius:2px;vertical-align:-1px;"></span> 收入</span><span><span style="display:inline-block;width:8px;height:8px;background:#e0483d;border-radius:2px;vertical-align:-1px;"></span> 支出</span></div>';
         }
         // 按支付方式
         if (Array.isArray(d.by_payment) && d.by_payment.length) {
-          html += '<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">支出方式</div>';
+          html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">支出方式</div>';
           html += '<div style="display:flex;flex-wrap:wrap;gap:6px;">';
           d.by_payment.forEach(p => {
-            html += `<span style="font-size:11.5px;padding:3px 9px;background:var(--bg-tertiary);border-radius:12px;color:var(--text-secondary);">${p.method} ${money(p.amount)}</span>`;
+            html += `<span style="font-size:12px;padding:3px 9px;background:var(--bg-tertiary);border-radius:12px;color:var(--text-secondary);">${p.method} ${money(p.amount)}</span>`;
           });
           html += '</div>';
         }
@@ -5758,7 +5774,7 @@
           // 已自动归档：直接告诉用户结果，不用再点
           html = `<div style="color:var(--primary-color);font-weight:600;font-size:14px;">✓ 已自动归档到【${finalRoute}】</div>`;
           const top = labels[0];
-          if (top && top.reason) html += `<div style="color:var(--text-muted);font-size:11.5px;margin-top:6px;">判断依据：${top.reason}</div>`;
+          if (top && top.reason) html += `<div style="color:var(--text-muted);font-size:12px;margin-top:6px;">判断依据：${top.reason}</div>`;
           document.getElementById('qcResultBody').innerHTML = html;
           const btns = document.getElementById('qcConfirmButtons');
           btns.innerHTML = '';
@@ -5780,7 +5796,7 @@
           // 没归档（置信度低）：让用户选
           html = `<div style="color:var(--text-muted);font-size:12.5px;margin-bottom:6px;">AI 不确定，你选一个：</div>`;
           labels.forEach(l => {
-            html += `<div style="margin-bottom:4px;">• <b>${l.destination}</b> <span style="color:var(--text-muted);font-size:11px;">(${l.confidence})</span> ${l.reason ? '— '+l.reason : ''}</div>`;
+            html += `<div style="margin-bottom:4px;">• <b>${l.destination}</b> <span style="color:var(--text-muted);font-size:12px;">(${l.confidence})</span> ${l.reason ? '— '+l.reason : ''}</div>`;
           });
           if (!labels.length) html = '<div style="color:var(--text-muted);">AI 未能明确分类，建议留存收件箱</div>';
           document.getElementById('qcResultBody').innerHTML = html;
@@ -6379,7 +6395,7 @@
 
         mediaPreview = `
           <div style="margin:10px 0;background:var(--bg-tertiary);border-radius:var(--radius-md);padding:8px 10px;border:1px solid var(--border-color);">
-            <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;display:flex;justify-content:space-between;">
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;display:flex;justify-content:space-between;">
               <span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 录音原件</span>
               <a href="/api/files/${r.raw_file}" download target="_blank" style="color:var(--primary-color);font-weight:600;text-decoration:none;">下载</a>
             </div>
@@ -6420,11 +6436,11 @@
           </div>
 
           <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border-color);display:flex;align-items:center;justify-content:space-between;gap:6px;" onclick="event.stopPropagation()">
-            <span style="font-size:11px;color:var(--text-muted);"><span style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${timeStr}</span></span>
+            <span style="font-size:12px;color:var(--text-muted);"><span style="display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ${timeStr}</span></span>
             <div style="display:flex;gap:4px;">
-              <button class="btn-pill" style="height:26px;padding:0 8px;font-size:11px;" onclick="copySingleRecordContent('${r.id}')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 复制</button>
-              <button class="btn-pill" style="height:26px;padding:0 8px;font-size:11px;color:var(--primary-color);" onclick="openNoteDetailModal('${r.id}', true)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> 编辑</button>
-              <button class="btn-pill" style="height:26px;padding:0 6px;font-size:11px;color:var(--danger-color);" onclick="quickDeleteRecord('${r.id}')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-pill" style="height:26px;padding:0 8px;font-size:12px;" onclick="copySingleRecordContent('${r.id}')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 复制</button>
+              <button class="btn-pill" style="height:26px;padding:0 8px;font-size:12px;color:var(--primary-color);" onclick="openNoteDetailModal('${r.id}', true)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> 编辑</button>
+              <button class="btn-pill" style="height:26px;padding:0 6px;font-size:12px;color:var(--danger-color);" onclick="quickDeleteRecord('${r.id}')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
           </div>
         </div>
@@ -6820,7 +6836,7 @@
         wrap.innerHTML =
           '<div class="wb-cmd-panel" style="padding:18px;max-height:80vh;overflow:auto;">'+
             '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">'+svg(ICON.sparkle)+
-              '<b style="font-size:15px;">AI 润色</b><span style="margin-left:auto;font-size:11px;color:var(--text-muted);cursor:pointer;" id="wbPolishClose">关闭</span></div>'+
+              '<b style="font-size:15px;">AI 润色</b><span style="margin-left:auto;font-size:12px;color:var(--text-muted);cursor:pointer;" id="wbPolishClose">关闭</span></div>'+
             '<textarea id="wbPolishText" placeholder="粘贴一段话，去掉口头禅并提取待办事项…" style="width:100%;min-height:120px;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-secondary);color:var(--text-primary);font-size:13px;font-family:var(--font-family);resize:vertical;"></textarea>'+
             '<button class="create-btn" id="wbPolishGo" style="margin-top:10px;">开始润色</button>'+
             '<div id="wbPolishOut"></div>'+
@@ -6852,8 +6868,8 @@
           '<div class="wb-cmd-panel" style="padding:0;width:min(560px,94vw);max-height:80vh;display:flex;flex-direction:column;">'+
             '<div style="display:flex;align-items:center;gap:8px;padding:16px 18px;border-bottom:1px solid var(--border-color);">'+
               svg(ICON.sparkle)+'<b style="font-size:15px;">问问小雅</b>'+
-              '<span style="margin-left:auto;font-size:11px;color:var(--text-muted);">基于你的真实数据回答</span>'+
-              '<span style="font-size:11px;color:var(--text-muted);cursor:pointer;margin-left:10px;" id="wbAskClose">关闭</span></div>'+
+              '<span style="margin-left:auto;font-size:12px;color:var(--text-muted);">基于你的真实数据回答</span>'+
+              '<span style="font-size:12px;color:var(--text-muted);cursor:pointer;margin-left:10px;" id="wbAskClose">关闭</span></div>'+
             '<div id="wbAskChat" style="flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-height:180px;">'+
               '<div style="color:var(--text-muted);font-size:13px;line-height:1.6;">你好，我是小雅。你可以问我：「这个月花了多少钱」「有哪些待办」「最近记了什么」……</div>'+
             '</div>'+
@@ -6902,7 +6918,7 @@
         card.innerHTML =
           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">'+svg(ICON.sparkle,'')+
             '<div style="font-size:15px;font-weight:700;color:var(--text-primary);">数据与 AI 工具</div>'+
-            '<span style="font-size:11px;color:var(--text-muted);margin-left:auto;">后端能力快捷入口</span></div>'+
+            '<span style="font-size:12px;color:var(--text-muted);margin-left:auto;">后端能力快捷入口</span></div>'+
           '<div class="wb-tool-grid">'+
             '<div class="wb-tool-btn" onclick="openPolishDialog()"><span class="wb-ico">'+svg(ICON.sparkle)+'</span><b>AI 润色</b><small>去口头禅<br>提取待办</small></div>'+
             '<div class="wb-tool-btn" onclick="wbAutoFile()"><span class="wb-ico">'+svg(ICON.layers)+'</span><b>批量归类</b><small>自动归档<br>inbox 记录</small></div>'+
