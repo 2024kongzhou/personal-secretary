@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.29.0-receipt';
+const CACHE_NAME = 'xiaoya-v2.30.1-offline';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

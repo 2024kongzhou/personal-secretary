@@ -3462,6 +3462,97 @@
     }
 
     /* 附件芯片：显示已选的图片/文件，可单个移除 */
+    /* ===== 离线队列：断网时把待上传内容存 IndexedDB，联网后自动补传 ===== */
+    const OQ_DB = 'xiaoya_offline_queue';
+    function _oqOpen() {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open(OQ_DB, 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore('pending', { keyPath: 'id', autoIncrement: true }); };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    }
+    async function _oqAdd(route, fd) {
+      const db = await _oqOpen();
+      const parts = [];
+      for (const [k, v] of fd.entries()) {
+        if (v instanceof Blob) parts.push({ k, blob: v, name: v.name || 'attachment', type: v.type || '' });
+        else parts.push({ k, val: String(v) });
+      }
+      return new Promise((res, rej) => {
+        const tx = db.transaction('pending', 'readwrite');
+        const req = tx.objectStore('pending').add({ route, parts, ts: Date.now() });
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej(req.error);
+      });
+    }
+    async function _oqAll() {
+      const db = await _oqOpen();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('pending', 'readonly');
+        const req = tx.objectStore('pending').getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => rej(req.error);
+      });
+    }
+    async function _oqDel(id) {
+      const db = await _oqOpen();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('pending', 'readwrite');
+        const req = tx.objectStore('pending').delete(id);
+        req.onsuccess = () => res();
+        req.onerror = () => rej(req.error);
+      });
+    }
+    let _oqFlushing = false;
+    async function _oqFlush() {
+      if (_oqFlushing) return;   // 防并发：online 事件 + 启动补传可能同时触发
+      _oqFlushing = true;
+      try {
+        await _oqFlushInner();
+      } finally {
+        _oqFlushing = false;
+      }
+    }
+    async function _oqFlushInner() {
+      let items = [];
+      try { items = await _oqAll(); } catch (e) { return; }
+      if (!items.length) return;
+      toast('正在补传 ' + items.length + ' 条离线内容…');
+      for (const it of items) {
+        try {
+          const fd = new FormData();
+          for (const p of it.parts) {
+            if (p.blob) fd.append(p.k, p.blob, p.name || 'attachment');
+            else fd.append(p.k, p.val);
+          }
+          const res = await fetch('/api/capture', {
+            method: 'POST',
+            headers: { 'X-Secretary-Route': it.route, 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
+            body: fd
+          });
+          if (res.ok) { await _oqDel(it.id); } else { break; }
+        } catch (e) { break; }
+      }
+      const left = await _oqAll();
+      toast(left.length ? ('还剩 ' + left.length + ' 条待补传') : '离线内容已全部补传');
+      if (typeof loadRecent === 'function') loadRecent();
+    }
+    window.addEventListener('online', () => { setTimeout(_oqFlush, 800); });
+
+    /* 统一的上传入口：失败就进离线队列 */
+    async function captureWithQueue(fd, route, headers) {
+      try {
+        const res = await safeFetchWithRetry('/api/capture', {
+          method: 'POST', headers: Object.assign({ 'X-Secretary-Route': route }, headers || {}), body: fd
+        }, 2, 25000);
+        return await res.json();
+      } catch (e) {
+        try { await _oqAdd(route, fd); } catch (_) {}
+        return { ok: false, queued: true, error: '网络不通，已存本地，联网后自动上传' };
+      }
+    }
+
     /* 收件箱最近上传列表：让用户知道传的东西在哪 */
     async function loadInboxRecent() {
       const box = document.getElementById('inboxRecentList');
@@ -3519,12 +3610,8 @@
       }
       try { await attachGeoToForm(fd, files[0]); } catch (e) {}
       fd.append('route', 'inbox');
-      const res = await fetch('/api/capture', {
-        method: 'POST',
-        headers: { 'X-Secretary-Route': 'inbox', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
-        body: fd
-      });
-      const d = await res.json();
+      const d = await captureWithQueue(fd, 'inbox');
+      if (d.queued) return '网络不通，照片已存本地，联网后自动上传。';
       if (!d.ok) return '照片没传上去，再试一次。';
       const rid = d.record && d.record.id;
       // 等后台分类归档（最多 18 秒）
@@ -5131,12 +5218,8 @@
 
       try {
         toast('正在保存 Memo...');
-        const res = await safeFetchWithRetry('/api/capture', {
-          method: 'POST',
-          headers: { 'X-Secretary-Route': '随想' },
-          body: fd
-        }, 2, 25000);
-        const d = await res.json();
+        const d = await captureWithQueue(fd, '随想');
+        if (d.queued) { toast('网络不通，已存本地，联网后自动上传'); return; }
         if (d.ok) {
           toast('已沉淀为一条 Memo');
           document.getElementById('ideaInput').value = '';
@@ -6083,8 +6166,8 @@
       const btn = event && event.target ? event.target : null;
       try {
         toast('保存中…');
-        const res = await safeFetchWithRetry('/api/capture', { method: 'POST', headers: { 'X-Secretary-Route': 'inbox' }, body: fd }, 2, 25000);
-        const d = await res.json();
+        const d = await captureWithQueue(fd, 'inbox');
+        if (d.queued) return toast('网络不通，已存本地，联网后自动上传');
         if (!d.ok) return toast('保存失败');
         qcCurrentRecordId = d.record.id;
 
@@ -6199,8 +6282,8 @@
 
       try {
         toast('正在保存原始数据...');
-        const res = await safeFetchWithRetry('/api/capture', { method: 'POST', headers: { 'X-Secretary-Route': 'inbox' }, body: fd }, 2, 25000);
-        const d = await res.json();
+        const d = await captureWithQueue(fd, 'inbox');
+        if (d.queued) return toast('网络不通，已存本地，联网后自动上传');
         if (!d.ok) return toast('保存失败');
         currentRecordId = d.record.id;
         selectedFilesMap['inbox'] = [];
@@ -6284,8 +6367,8 @@
       fd.append('route', '记账:' + cat);
 
       try {
-        const res = await safeFetchWithRetry('/api/capture', { method: 'POST', headers: { 'X-Secretary-Route': 'accounting' }, body: fd }, 2, 25000);
-        const d = await res.json();
+        const d = await captureWithQueue(fd, 'accounting');
+        if (d.queued) return toast('网络不通，已存本地，联网后自动上传');
         if (!d.ok) return toast('保存失败');
         currentRecordId = d.record.id;
         delete selectedFilesMap['money'];
@@ -6378,8 +6461,8 @@
       fd.append('route', currentSelectedProject);
 
       try {
-        const res = await safeFetchWithRetry('/api/capture', { method: 'POST', headers: { 'X-Secretary-Route': currentSelectedProject }, body: fd }, 2, 25000);
-        const d = await res.json();
+        const d = await captureWithQueue(fd, currentSelectedProject);
+        if (d.queued) { toast('网络不通，已存本地，联网后自动上传'); return; }
         if (d.ok) {
           toast(`已直接保存至 [${currentSelectedProject}] 原始档案！`);
           document.getElementById('projInput').value = '';
@@ -6973,6 +7056,8 @@
         // 网络异常时不拦，允许离线进入（避免误判）
       }
       initApp();
+      // 启动时补传离线期间存下的内容
+      if (navigator.onLine !== false) setTimeout(() => { try { _oqFlush(); } catch (e) {} }, 1500);
     }
     bootAuth();
 
