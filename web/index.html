@@ -2149,43 +2149,17 @@
     <div id="quickMenuMask" onclick="closeQuickMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.30);z-index:70;"></div>
     <div id="quickMenu" style="display:none;position:fixed;top:0;left:0;right:0;z-index:71;background:var(--surface-elevated);border-radius:0 0 22px 22px;box-shadow:0 14px 36px rgba(0,0,0,.20);padding:12px 14px 18px;max-height:calc(100vh - 40px);overflow-y:auto;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px;">
-        <span style="font-size:13px;font-weight:600;color:var(--text-muted);">全部功能 · 12 项</span>
+        <span style="font-size:13px;font-weight:600;color:var(--text-muted);">更多功能</span>
         <button onclick="closeQuickMenu()" style="border:0;background:transparent;color:var(--text-muted);font-size:13px;padding:8px 4px;min-height:44px;">关闭</button>
       </div>
       <div class="dash-quick-grid" id="dashQuickGrid">
               <div class="quick-tile" onclick="switchNav('inbox')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
                 <span>收件箱</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('remind')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                <span>待办提醒</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('proj')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                <span>项目</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('ideas')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
-                <span>灵感</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('money')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                <span>记账</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('mine')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                <span>资料</span>
-              </div>
-              <div class="quick-tile" onclick="document.getElementById('dailyBriefingCard').scrollIntoView({behavior:'smooth'})">
+              </div><div class="quick-tile" onclick="document.getElementById('dailyBriefingCard').scrollIntoView({behavior:'smooth'})">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
                 <span>行情日报</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('sett')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                <span>设置</span>
-              </div>
-            </div>
+              </div></div>
       <div style="margin:12px 2px 8px;font-size:13px;font-weight:600;color:var(--text-muted);">概览</div>
       <div class="dash-kpi-row" id="dashKpiRow">
               <div class="kpi-tile" onclick="switchNav('remind')">
@@ -3749,7 +3723,7 @@
           html += '<span style="font-size:12px;color:var(--text-muted);">' + w.min + '～' + w.max + '°C</span>';
         }
         html += '<span>' + _wxZh(w.desc) + '</span>';
-        html += '<span style="color:var(--text-muted);font-size:12px;">' + (_now.getMonth()+1) + '月' + _now.getDate() + '日 ' + _wd + '</span>';
+        // 日期在顶部 header 已有，这里不再重复（只留农历/节气）
         // 农历 + 当日节气
         const _lu = d.lunar || null;
         if (_lu && _lu.ok) {
@@ -3836,6 +3810,12 @@
         b.classList.toggle('on', b.dataset.cat === cat);
       });
       renderDashNews(cat);
+      // 点类目后，列表滚回该类目的第一条（不看之前滚动位置）
+      const list = document.getElementById('dashNewsList');
+      if (list) list.scrollTop = 0;
+      // 页面也回到新闻区，让类目条和列表头在视口顶部
+      const cats = document.getElementById('dashNewsCats');
+      if (cats) cats.scrollIntoView({ block: 'start', behavior: 'auto' });
     }
 
     function renderDashNews(cat) {
