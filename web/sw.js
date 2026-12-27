@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.16.1-dash-compact';
+const CACHE_NAME = 'xiaoya-v2.17.0-lunar';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

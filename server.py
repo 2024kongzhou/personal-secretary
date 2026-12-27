@@ -18,6 +18,7 @@ import urllib.request
 import urllib.error
 import urllib.parse
 import struct
+import sys
 import math
 import hmac
 import logging
@@ -448,6 +449,44 @@ def _spark_sina_intraday(code):
         return pts
     except Exception:
         return []
+
+def _lunar_info(dt=None):
+    """农历日期 + 当前所处节气 + 干支生肖。
+
+    依赖 cnlunar，装在 data/vendor（挂载目录，容器重建不丢）。
+    当前节气取「最近一个已过的节气」，而不是"今天是不是节气日"。
+    """
+    try:
+        vdir = str(DATA_DIR / "vendor")
+        if vdir not in sys.path:
+            sys.path.insert(0, vdir)
+        import cnlunar
+        now = dt or datetime.now()
+        a = cnlunar.Lunar(now, godType='8char')
+        month_names = ['正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '冬', '腊']
+        mi = int(a.lunarMonth) - 1
+        mname = (month_names[mi] + '月') if 0 <= mi < 12 else ''
+        if getattr(a, 'isLunarLeapMonth', False):
+            mname = '闰' + mname
+        terms = getattr(a, 'thisYearSolarTermsDic', {}) or {}
+        md = (now.month, now.day)
+        passed = sorted([(v, k) for k, v in terms.items() if v <= md])
+        if passed:
+            cur = passed[-1][1]
+        else:
+            cur = sorted(terms.items(), key=lambda kv: kv[1])[-1][0] if terms else ''
+        return {
+            'ok': True,
+            'month_cn': mname,
+            'day_cn': getattr(a, 'lunarDayCn', ''),
+            'zodiac': getattr(a, 'chineseYearZodiac', ''),
+            'ganzhi': getattr(a, 'year8Char', ''),
+            'term': cur,
+        }
+    except Exception as e:
+        logger.warning(f"农历计算失败: {e}")
+        return {'ok': False}
+
 
 def _get_weather():
     """滨州天气 - 多源容灾: wttr.in > open-meteo, 任一可用即返回真实数据"""
@@ -1669,7 +1708,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.28"
+    server_version = "PersonalSecretary/0.9.29"
 
     def log_message(self, fmt, *args):
         return
@@ -1836,7 +1875,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.28", "capture": "L0",
+                    "version": "0.9.29", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1893,6 +1932,7 @@ class Handler(BaseHTTPRequestHandler):
                     "quotes": quotes if isinstance(quotes, list) else [],
                     "weather": results.get("weather", {"ok": False, "error": "获取失败"}),
                     "news": results.get("news", {"ok": False, "items": [], "error": "获取失败"}),
+                    "lunar": _lunar_info(),
                     "updated_at": datetime.now().strftime("%H:%M"),
                 })
 
@@ -1943,7 +1983,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.28",
+                    "version": "0.9.29",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],

@@ -3689,8 +3689,19 @@
           html += '<span style="font-size:13px;font-weight:600;color:var(--text-primary);display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>' + _city + '</span>';
         }
         html += '<span style="font-size:17px;font-weight:700;color:var(--text-primary);">' + w.temp + '°C</span>';
+        // 当日温度区间（当前温度 + 最高~最低）
+        if (w.max !== null && w.max !== undefined && w.min !== null && w.min !== undefined && w.max !== '' && w.min !== '') {
+          html += '<span style="font-size:12px;color:var(--text-muted);">' + w.min + '～' + w.max + '°C</span>';
+        }
         html += '<span>' + _wxZh(w.desc) + '</span>';
         html += '<span style="color:var(--text-muted);font-size:12px;">' + (_now.getMonth()+1) + '月' + _now.getDate() + '日 ' + _wd + '</span>';
+        // 农历 + 当日节气
+        const _lu = d.lunar || null;
+        if (_lu && _lu.ok) {
+          const _lt = (_lu.month_cn || '') + (_lu.day_cn || '');
+          if (_lt) html += '<span style="font-size:12px;color:var(--text-secondary);">' + _lt + '</span>';
+          if (_lu.term) html += '<span style="font-size:12px;color:var(--primary-color);">' + _lu.term + '</span>';
+        }
         if (w.humidity !== null && w.humidity !== undefined && w.humidity !== '') {
           html += '<span style="color:var(--text-muted);font-size:12px;">湿度' + w.humidity + '%</span>';
         }
