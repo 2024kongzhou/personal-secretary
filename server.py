@@ -1947,7 +1947,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.39"
+    server_version = "PersonalSecretary/0.9.40"
 
     def log_message(self, fmt, *args):
         return
@@ -2192,7 +2192,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.39", "capture": "L0",
+                    "version": "0.9.40", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2302,7 +2302,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.39",
+                    "version": "0.9.40",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2990,6 +2990,80 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             
+            if path == "/api/import":
+                """导入 /api/export 导出的 JSON。merge 模式只补不覆盖，replace 模式先清空。"""
+                length = int(self.headers.get("Content-Length", "0"))
+                try:
+                    body = json.loads(self.rfile.read(length).decode("utf-8"))
+                    payload = body.get("export") or body
+                    mode = (body.get("mode") or "merge").strip()
+                    if mode not in ("merge", "replace"):
+                        return self.send_json(400, {"ok": False, "error": "mode 只能是 merge 或 replace"})
+                    if not isinstance(payload, dict) or not isinstance(payload.get("records"), list):
+                        return self.send_json(400, {"ok": False, "error": "格式不对：需要 /api/export 导出的 JSON"})
+
+                    # 先备份当前数据（导入是不可逆操作，必须留退路）
+                    backup_dir = DATA_DIR / "backups"
+                    backup_dir.mkdir(parents=True, exist_ok=True)
+                    stamp = now_stamp()
+                    backup_zip = backup_dir / f"pre_import_{stamp}.zip"
+                    try:
+                        import zipfile
+                        with zipfile.ZipFile(backup_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+                            for f in DATA_DIR.rglob("*"):
+                                if f.is_file() and "backups" not in f.parts:
+                                    zf.write(f, f.relative_to(DATA_DIR))
+                    except Exception as e:
+                        logger.warning(f"导入前备份失败: {e}")
+
+                    # 收集现有记录 id
+                    existing = {}
+                    for p, data in all_records():
+                        if data.get("id"):
+                            existing[data["id"]] = p
+
+                    imported, skipped, failed = 0, 0, 0
+                    for rec in payload["records"]:
+                        if not isinstance(rec, dict) or not rec.get("id"):
+                            failed += 1
+                            continue
+                        rid = rec["id"]
+                        if rid in existing:
+                            if mode == "merge":
+                                skipped += 1
+                                continue
+                            # replace 模式：覆盖同名文件
+                        route = rec.get("route") or "inbox"
+                        try:
+                            folder = get_destination(route)
+                            folder.mkdir(parents=True, exist_ok=True)
+                            (folder / f"{safe_name(rid)}.json").write_text(
+                                json.dumps(rec, ensure_ascii=False, indent=2), encoding="utf-8")
+                            imported += 1
+                        except Exception as e:
+                            logger.warning(f"导入记录 {rid} 失败: {e}")
+                            failed += 1
+
+                    # 提醒：按 id 合并
+                    rem_imported = 0
+                    if isinstance(payload.get("reminders"), list):
+                        cur = load_reminders()
+                        cur_ids = {x.get("id") for x in cur}
+                        for it in payload["reminders"]:
+                            if isinstance(it, dict) and it.get("id") and it["id"] not in cur_ids:
+                                cur.append(it)
+                                rem_imported += 1
+                        save_reminders(cur)
+
+                    return self.send_json(200, {
+                        "ok": True, "mode": mode,
+                        "imported": imported, "skipped": skipped, "failed": failed,
+                        "reminders_imported": rem_imported,
+                        "backup": str(backup_zip.relative_to(DATA_DIR)) if backup_zip.exists() else "",
+                    })
+                except Exception as e:
+                    return self.send_json(500, {"ok": False, "error": str(e)})
+
             if path == "/api/backup":
                 import base64
                 cfg_data = load_config()

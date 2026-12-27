@@ -4,6 +4,22 @@
 
 ---
 
+## [v0.9.40] - 2026-12-28
+### 新增 (Added) —— 数据导入 / 恢复
+之前只有导出（`/api/export`）和备份 zip，**没有恢复流程**——备份只能导出不能恢复。
+- **`POST /api/import`**：接收 `/api/export` 导出的 JSON
+  - `merge` 模式（默认）：只补不覆盖，已存在的记录按 id 跳过（幂等）
+  - `replace` 模式：覆盖同名记录
+  - 导入前**自动打一个 zip 备份**（`data/backups/pre_import_*.zip`），导入不可逆但能回滚
+  - 提醒按 id 合并
+- **前端**：「我的」页工具格加「导入数据」按钮 + 命令面板一条
+  - 选文件 → 确认条数 → 提交 → 显示「新增 X 条，跳过 Y 条，失败 Z 条」
+### 实测
+- 导出 21 条记录 → 原样导入 → `imported:0, skipped:21`（幂等，不重复）
+- 删掉一条 → 导入 → `imported:1, skipped:20`，文件回到 `data/ideas/`
+- 导入前备份生成（3.0MB zip）
+- 前端「导入数据」按钮在「我的」页，JS 零报错
+
 ## [v0.9.39] - 2026-12-28
 ### 新增 (Added) —— 向商业级进发：安全 / 性能 / 自动化测试
 1. **安全响应头**（所有响应）：`X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy`、`Permissions-Policy`（定位/麦克风/相机限 self）、`Content-Security-Policy`

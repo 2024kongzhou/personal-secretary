@@ -7064,6 +7064,7 @@
         { group:'AI 工具', title:'刷新今日日报', desc:'抓取最新行情/天气/新闻', key:'', ico:ICON.sparkle, run:()=>{switchNav('dash'); loadBriefing();} },
         { group:'数据', title:'导出全部数据', desc:'下载 JSON 备份', key:'', ico:ICON.down, run:()=>wbExport() },
         { group:'数据', title:'查看备份状态', desc:'最近备份时间', key:'', ico:ICON.shield, run:()=>wbBackupStatus() },
+        { group:'数据', title:'导入数据', desc:'从 JSON 备份恢复记录', key:'', ico:ICON.layers, run:()=>wbImport() },
         { group:'系统', title:'系统设置', desc:'主题/AI/存储', key:'', ico:ICON.sett, run:()=>switchNav('sett') }
       ];
       let cmdPanel=null, cmdInput=null, cmdList=null, cmdSel=0, cmdFiltered=[];
@@ -7149,6 +7150,39 @@
           wbToast('导出成功');
         }catch(e){ wbToast('导出失败：'+e.message); }
       };
+      /* 导入数据：读 JSON 备份 → 选模式 → 提交 /api/import */
+      window.wbImport = function(){
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        input.onchange = async () => {
+          const file = input.files && input.files[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            const payload = parsed.export || parsed;
+            const n = (payload.records || []).length;
+            if (!n) { wbToast('这个文件里没有记录'); return; }
+            const mode = confirm('找到 ' + n + ' 条记录。\n\n点「确定」= 合并（只补缺，不动已有）\n点「取消」= 跳过');
+            if (!mode) { wbToast('已取消'); return; }
+            wbToast('正在导入 ' + n + ' 条记录…');
+            const r = await fetch('/api/import', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
+              body: JSON.stringify({ export: payload, mode: 'merge' })
+            });
+            const d = await r.json();
+            if (!d.ok) throw new Error(d.error || '导入失败');
+            wbToast('导入完成：新增 ' + d.imported + ' 条，跳过 ' + d.skipped + ' 条，失败 ' + d.failed + ' 条');
+            if (typeof loadRecent === 'function') loadRecent();
+          } catch (e) {
+            wbToast('导入失败：' + e.message);
+          }
+        };
+        input.click();
+      };
+
       window.wbBackupStatus = async function(){
         wbToast('正在查询备份状态…');
         try{
@@ -7263,6 +7297,7 @@
             '<div class="wb-tool-btn" onclick="wbAutoFile()"><span class="wb-ico">'+svg(ICON.layers)+'</span><b>批量归类</b><small>自动归档<br>inbox 记录</small></div>'+
             '<div class="wb-tool-btn" onclick="wbExport()"><span class="wb-ico">'+svg(ICON.down)+'</span><b>导出数据</b><small>下载完整<br>JSON 备份</small></div>'+
             '<div class="wb-tool-btn" onclick="wbBackupStatus()"><span class="wb-ico">'+svg(ICON.shield)+'</span><b>备份状态</b><small>查看最近<br>备份时间</small></div>'+
+            '<div class="wb-tool-btn" onclick="wbImport()"><span class="wb-ico">'+svg(ICON.layers)+'</span><b>导入数据</b><small>从 JSON 备份<br>恢复记录</small></div>'+
           '</div>';
         inner.parentNode.appendChild(card);
       }
