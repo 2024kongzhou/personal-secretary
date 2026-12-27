@@ -399,6 +399,13 @@
     }
     .quick-tile svg { width: 22px; height: 22px; color: var(--primary-color); }
     .quick-tile span { font-size: 12px; color: var(--text-secondary); }
+    /* 下拉菜单里的功能键：更紧凑，一屏放下 8 个 */
+    #quickMenu.show { animation: quickMenuDrop .2s ease; }
+    @keyframes quickMenuDrop { from { transform: translateY(-14px); opacity: .5; } to { transform: translateY(0); opacity: 1; } }
+    #quickMenu .dash-quick-grid { margin-bottom: 0; gap: 8px; }
+    #quickMenu .quick-tile { padding: 10px 4px; border-radius: 12px; gap: 5px; }
+    #quickMenu .quick-tile svg { width: 19px; height: 19px; }
+    #quickMenu .quick-tile:active { background: var(--bg-tertiary); transform: scale(.97); }
 
     /* ==========================================================================
        概念图质感还原 —— 背景氛围 / 卡片圆角阴影 / 天气大字 / 标题下划线
@@ -2113,13 +2120,58 @@
 
     <!-- 2. 手机端顶部 Header -->
     <header class="mobile-header">
-      <div style="display:flex;align-items:center;gap:10px;" onclick="switchNav('dash')">
+      <!-- 点小雅图标展开功能菜单（8个功能键收进下拉，首屏让给日报） -->
+      <div id="quickMenuBtn" style="display:flex;align-items:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;" onclick="toggleQuickMenu()">
         <img src="./icon-192.png" style="width:34px;height:34px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.15);object-fit:cover;" alt="小雅全能助手">
         <strong style="font-size:15.5px;">小雅全能助手</strong>
+        <svg id="quickMenuChev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);transition:transform .2s ease;"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
       <!-- 右侧放日期（设置项已收纳到「我的」页） -->
       <div id="headerDateStr" style="font-size:12.5px;color:var(--text-muted);white-space:nowrap;">11月27日 周五</div>
     </header>
+
+    <!-- 功能菜单：点小雅图标下拉（原来占首屏164px的8个功能键收进来了） -->
+    <div id="quickMenuMask" onclick="closeQuickMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.30);z-index:70;"></div>
+    <div id="quickMenu" style="display:none;position:fixed;top:0;left:0;right:0;z-index:71;background:var(--surface-elevated);border-radius:0 0 22px 22px;box-shadow:0 14px 36px rgba(0,0,0,.20);padding:12px 14px 18px;max-height:calc(100vh - 40px);overflow-y:auto;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px;">
+        <span style="font-size:13px;font-weight:600;color:var(--text-muted);">全部功能</span>
+        <button onclick="closeQuickMenu()" style="border:0;background:transparent;color:var(--text-muted);font-size:13px;padding:8px 4px;min-height:44px;">关闭</button>
+      </div>
+      <div class="dash-quick-grid" id="dashQuickGrid">
+              <div class="quick-tile" onclick="switchNav('inbox')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                <span>收件箱</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('remind')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>待办提醒</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('proj')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>项目</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('ideas')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                <span>灵感</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('money')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <span>记账</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('mine')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>资料</span>
+              </div>
+              <div class="quick-tile" onclick="document.getElementById('dailyBriefingCard').scrollIntoView({behavior:'smooth'})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                <span>行情日报</span>
+              </div>
+              <div class="quick-tile" onclick="switchNav('sett')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>设置</span>
+              </div>
+            </div>
+    </div>
 
     <!-- 3. 主工作区 -->
     <main class="app-main">
@@ -2216,41 +2268,7 @@
               </div>
             </div>
 
-            <!-- 快捷入口宫格 -->
-            <div class="dash-quick-grid" id="dashQuickGrid">
-              <div class="quick-tile" onclick="switchNav('inbox')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-                <span>收件箱</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('remind')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                <span>待办提醒</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('proj')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                <span>项目</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('ideas')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
-                <span>灵感</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('money')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                <span>记账</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('mine')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                <span>资料</span>
-              </div>
-              <div class="quick-tile" onclick="document.getElementById('dailyBriefingCard').scrollIntoView({behavior:'smooth'})">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-                <span>行情日报</span>
-              </div>
-              <div class="quick-tile" onclick="switchNav('sett')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                <span>设置</span>
-              </div>
-            </div>
+            
 
             <!-- NAS 状态卡 -->
             <div class="note-card" id="wbNasStatusCard" style="cursor:default;margin-bottom:12px;padding:16px;">
@@ -4039,6 +4057,35 @@
       return { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') };
     }
     /* wttr.in 返回英文天气描述，翻成中文；没匹配到就原样显示 */
+    /* ===== 功能下拉菜单（替代首屏宫格）===== */
+    function openQuickMenu() {
+      const m = document.getElementById('quickMenu'), mask = document.getElementById('quickMenuMask');
+      const chev = document.getElementById('quickMenuChev');
+      if (!m) return;
+      mask.style.display = 'block';
+      m.style.display = 'block';
+      m.classList.remove('show');
+      void m.offsetWidth;      // 强制重排，让动画每次都重播
+      m.classList.add('show');
+      if (chev) chev.style.transform = 'rotate(180deg)';
+    }
+    function closeQuickMenu() {
+      const m = document.getElementById('quickMenu'), mask = document.getElementById('quickMenuMask');
+      const chev = document.getElementById('quickMenuChev');
+      if (!m || m.style.display === 'none') return;
+      m.classList.remove('show');
+      if (chev) chev.style.transform = 'rotate(0deg)';
+      m.style.display = 'none'; mask.style.display = 'none';
+    }
+    function toggleQuickMenu() {
+      const m = document.getElementById('quickMenu');
+      if (m && m.style.display === 'block') closeQuickMenu(); else openQuickMenu();
+    }
+    document.addEventListener('click', function (e) {
+      const grid = document.getElementById('dashQuickGrid');
+      if (grid && grid.contains(e.target) && e.target.closest('.quick-tile')) closeQuickMenu();
+    }, true);
+
     function _wxZh(desc) {
       const d = String(desc || '').trim();
       if (!d) return '';

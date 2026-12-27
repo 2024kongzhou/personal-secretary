@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.17.0-lunar';
+const CACHE_NAME = 'xiaoya-v2.18.1-quickmenu';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
