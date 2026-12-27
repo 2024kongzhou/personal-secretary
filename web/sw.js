@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.18.1-quickmenu';
+const CACHE_NAME = 'xiaoya-v2.19.0-quickmenu12';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

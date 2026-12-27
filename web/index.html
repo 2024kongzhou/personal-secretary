@@ -406,6 +406,9 @@
     #quickMenu .quick-tile { padding: 10px 4px; border-radius: 12px; gap: 5px; }
     #quickMenu .quick-tile svg { width: 19px; height: 19px; }
     #quickMenu .quick-tile:active { background: var(--bg-tertiary); transform: scale(.97); }
+    #quickMenu .dash-kpi-row { margin: 0; gap: 8px; }
+    #quickMenu .kpi-tile { padding: 8px 4px; border-radius: 12px; }
+    #quickMenu .kpi-num { font-size: 17px; }
 
     /* ==========================================================================
        概念图质感还原 —— 背景氛围 / 卡片圆角阴影 / 天气大字 / 标题下划线
@@ -2134,7 +2137,7 @@
     <div id="quickMenuMask" onclick="closeQuickMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.30);z-index:70;"></div>
     <div id="quickMenu" style="display:none;position:fixed;top:0;left:0;right:0;z-index:71;background:var(--surface-elevated);border-radius:0 0 22px 22px;box-shadow:0 14px 36px rgba(0,0,0,.20);padding:12px 14px 18px;max-height:calc(100vh - 40px);overflow-y:auto;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px;">
-        <span style="font-size:13px;font-weight:600;color:var(--text-muted);">全部功能</span>
+        <span style="font-size:13px;font-weight:600;color:var(--text-muted);">全部功能 · 12 项</span>
         <button onclick="closeQuickMenu()" style="border:0;background:transparent;color:var(--text-muted);font-size:13px;padding:8px 4px;min-height:44px;">关闭</button>
       </div>
       <div class="dash-quick-grid" id="dashQuickGrid">
@@ -2169,6 +2172,25 @@
               <div class="quick-tile" onclick="switchNav('sett')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 <span>设置</span>
+              </div>
+            </div>
+      <div style="margin:12px 2px 8px;font-size:13px;font-weight:600;color:var(--text-muted);">概览</div>
+      <div class="dash-kpi-row" id="dashKpiRow">
+              <div class="kpi-tile" onclick="switchNav('remind')">
+                <div class="kpi-num" id="kpiTodo">–</div>
+                <div class="kpi-label">今日待办</div>
+              </div>
+              <div class="kpi-tile" onclick="switchNav('proj')">
+                <div class="kpi-num" id="kpiProj">–</div>
+                <div class="kpi-label">进行项目</div>
+              </div>
+              <div class="kpi-tile" onclick="switchNav('ideas')">
+                <div class="kpi-num" id="kpiSpark">–</div>
+                <div class="kpi-label">灵感收集</div>
+              </div>
+              <div class="kpi-tile" onclick="switchNav('money')">
+                <div class="kpi-num" id="kpiMoney">–</div>
+                <div class="kpi-label">账户记账</div>
               </div>
             </div>
     </div>
@@ -2248,25 +2270,7 @@
               </div>
             </div>
 
-            <!-- KPI 指标行（高密度仪表盘） -->
-            <div class="dash-kpi-row" id="dashKpiRow">
-              <div class="kpi-tile" onclick="switchNav('remind')">
-                <div class="kpi-num" id="kpiTodo">–</div>
-                <div class="kpi-label">今日待办</div>
-              </div>
-              <div class="kpi-tile" onclick="switchNav('proj')">
-                <div class="kpi-num" id="kpiProj">–</div>
-                <div class="kpi-label">进行项目</div>
-              </div>
-              <div class="kpi-tile" onclick="switchNav('ideas')">
-                <div class="kpi-num" id="kpiSpark">–</div>
-                <div class="kpi-label">灵感收集</div>
-              </div>
-              <div class="kpi-tile" onclick="switchNav('money')">
-                <div class="kpi-num" id="kpiMoney">–</div>
-                <div class="kpi-label">账户记账</div>
-              </div>
-            </div>
+            
 
             
 
