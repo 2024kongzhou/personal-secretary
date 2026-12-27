@@ -1412,7 +1412,7 @@ def analyze(record):
 - 没有任何时间指向（如"买了个卷尺"），due_time 留空字符串 ""
 
 输出格式：
-{{"candidate_labels":[{{"destination":"分类名","confidence":"high/medium/low","reason":"简短理由"}}],"candidate_fields":{{"amount":"","merchant":"","direction":"","payment_method":"","due_time":""}},"evidence":[],"uncertainties":[]}}
+{{"candidate_labels":[{{"destination":"分类名","confidence":"high/medium/low","reason":"简短理由"}}],"candidate_fields":{{"amount":"","merchant":"","direction":"expense或income","payment_method":"","due_time":""}},"evidence":[],"uncertainties":[]}}
 
 只输出JSON，不要解释。内容：{text}"""
             # 构造 user content：有图则多模态（文本+图片），无图则纯文本
@@ -1947,7 +1947,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.40"
+    server_version = "PersonalSecretary/0.9.41"
 
     def log_message(self, fmt, *args):
         return
@@ -2192,7 +2192,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.40", "capture": "L0",
+                    "version": "0.9.41", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2302,7 +2302,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.40",
+                    "version": "0.9.41",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],

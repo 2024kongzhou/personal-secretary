@@ -6315,7 +6315,10 @@
         } catch(pe) {}
 
         document.getElementById('mAmount').value = fields.amount || '';
-        document.getElementById('mDirection').value = fields.direction || 'expense';
+        // AI 可能返回中文（支出/收入），下拉框 value 是 expense/income，必须映射
+        const _dir = String(fields.direction || '').trim();
+        const _dirNorm = /收|income/i.test(_dir) ? 'income' : 'expense';
+        document.getElementById('mDirection').value = _dirNorm;
         document.getElementById('mMerchant').value = fields.merchant || cat || '';
         document.getElementById('mPayment').value = fields.payment_method || '微信';
 
