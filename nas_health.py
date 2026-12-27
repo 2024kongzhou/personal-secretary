@@ -91,6 +91,23 @@ load = sh("cat /proc/loadavg 2>/dev/null").split()
 if load:
     data["load1"] = num(load[0])
 
+# ---- CPU 真实占用率：/proc/stat 两次采样求差（负载不是占用率，别混用）----
+try:
+    import time as _t
+    def _cpu_snap():
+        f = sh("head -1 /proc/stat 2>/dev/null").split()
+        v = [int(x) for x in f[1:8]]
+        idle = v[3] + (v[4] if len(v) > 4 else 0)
+        return sum(v), idle
+    t1, i1 = _cpu_snap()
+    _t.sleep(0.25)
+    t2, i2 = _cpu_snap()
+    dt, di = t2 - t1, i2 - i1
+    if dt > 0:
+        data["cpu_pct"] = round((dt - di) / dt * 100, 1)
+except Exception:
+    pass
+
 # ---- 容器健康 ----
 try:
     total = int(sh("docker ps -q 2>/dev/null | wc -l"))
@@ -105,6 +122,18 @@ except Exception:
 # ---- uptime ----
 up = sh("uptime -p 2>/dev/null")
 data["uptime"] = up.replace("up ", "")
+# 中文开机时长：3 weeks, 2 days, 3 hours -> 3周2天3小时
+try:
+    import re as _re
+    _u = data["uptime"]
+    _unit = {"year": "年", "week": "周", "day": "天", "hour": "小时", "minute": "分钟"}
+    _zh = ""
+    for _n, _k in _re.findall(r"(\d+)\s*(year|week|day|hour|minute)s?", _u):
+        _zh += _n + _unit[_k]
+    if _zh:
+        data["uptime_zh"] = _zh
+except Exception:
+    pass
 
 if not alerts:
     alerts.append({"level": "ok", "msg": "一切正常"})

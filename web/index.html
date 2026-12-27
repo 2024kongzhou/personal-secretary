@@ -319,12 +319,13 @@
       display: flex; align-items: stretch; justify-content: space-between; gap: 0;
     }
     @media (max-width: 400px) {
-      /* 小屏(如 iPhone SE/15Pro)四列太挤，改 2x2 网格 */
+      /* 小屏：仍保持一行 4 列（用户要求行情只占一小条，不抢空间） */
       .brief-market-row {
-        display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
       }
       .brief-market-row > div {
-        border: 1px solid var(--border-color); border-radius: 10px; padding: 8px 6px !important;
+        border: 0; border-radius: 8px; padding: 4px 2px !important;
+        background: var(--bg-tertiary);
       }
     }
     @keyframes dashFadeIn {
@@ -3680,8 +3681,16 @@
       if (w.ok) {
         // 紧凑一行：温度 + 天气描述 + 湿度，整体小字不抢视觉
         html += '<div style="display:flex;align-items:baseline;gap:8px;font-size:13px;color:var(--text-secondary);">';
+        // 城市（定位）+ 日期：用户要"显示城市、温度、日期、天气"
+        const _now = new Date();
+        const _wd = ['周日','周一','周二','周三','周四','周五','周六'][_now.getDay()];
+        const _city = (w.city || '').trim();
+        if (_city) {
+          html += '<span style="font-size:13px;font-weight:600;color:var(--text-primary);display:inline-flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>' + _city + '</span>';
+        }
         html += '<span style="font-size:17px;font-weight:700;color:var(--text-primary);">' + w.temp + '°C</span>';
-        html += '<span>' + (w.desc || '') + '</span>';
+        html += '<span>' + _wxZh(w.desc) + '</span>';
+        html += '<span style="color:var(--text-muted);font-size:12px;">' + (_now.getMonth()+1) + '月' + _now.getDate() + '日 ' + _wd + '</span>';
         if (w.humidity !== null && w.humidity !== undefined && w.humidity !== '') {
           html += '<span style="color:var(--text-muted);font-size:12px;">湿度' + w.humidity + '%</span>';
         }
@@ -3702,10 +3711,10 @@
           const up = (q.change_pct || 0) >= 0;
           const nm = q.name || '';
           const isMetal = (nm.indexOf('黄金') >= 0 || nm.indexOf('白银') >= 0);
-          const unit = isMetal ? '<span style="font-size:12px;color:var(--text-muted);"> 元/克</span>' : '';
-          html += '<div style="flex:1;text-align:center;padding:2px 4px;">';
-          html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:3px;">' + nm + '</div>';
-          html += '<div style="font-size:15px;font-weight:700;color:var(--accent-color);white-space:nowrap;">' + q.price + unit + '</div>';
+          const unit = isMetal ? '<span style="font-size:12px;color:var(--text-muted);">元/克</span>' : '';
+          html += '<div style="flex:1;text-align:center;padding:1px 3px;">';
+          html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:1px;">' + nm + '</div>';
+          html += '<div style="font-size:13px;font-weight:600;color:var(--accent-color);white-space:nowrap;">' + q.price + unit + '</div>';
           html += '<div style="font-size:12px;color:' + (up ? '#e5484d' : '#30a46c') + ';margin-top:2px;">' + (up ? '▲' : '▼') + ' ' + Math.abs(q.change_pct || 0) + '%</div>';
           html += '</div>';
         });
@@ -4018,6 +4027,23 @@
     function authHeaders() {
       return { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') };
     }
+    /* wttr.in 返回英文天气描述，翻成中文；没匹配到就原样显示 */
+    function _wxZh(desc) {
+      const d = String(desc || '').trim();
+      if (!d) return '';
+      const m = [
+        ['smoky haze','烟霾'],['haze','霾'],['smoke','烟'],['freezing fog','冻雾'],['fog','雾'],['mist','薄雾'],
+        ['thundery','雷阵雨'],['thunder','雷'],['blizzard','暴雪'],['heavy snow','大雪'],['light snow','小雪'],['snow','雪'],
+        ['heavy rain','大雨'],['moderate rain','中雨'],['light rain','小雨'],['patchy rain','零星小雨'],
+        ['drizzle','毛毛雨'],['sleet','雨夹雪'],['freezing','冻雨'],
+        ['overcast','阴'],['partly cloudy','局部多云'],['cloudy','多云'],['sunny','晴'],['clear','晴'],
+        ['windy','大风'],['patchy','零星']
+      ];
+      const low = d.toLowerCase();
+      for (const [en, zh] of m) if (low.indexOf(en) >= 0) return zh;
+      return d;
+    }
+
     async function loadNasStatus(){
       const body=document.getElementById('wbNasBody');
       const upd=document.getElementById('wbNasUpdate');
@@ -4031,27 +4057,26 @@
       try{
         const [h,m]=await Promise.all([getJSON('/api/nas-health'),getJSON('/api/media-audit')]);
         const tiles=[];
-        const tile=(label,val,color)=>'<div style="flex:1;min-width:88px;background:var(--bg-secondary);border-radius:10px;padding:10px 12px;">'+
-          '<div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">'+label+'</div>'+
-          '<div style="font-size:16px;font-weight:600;'+(color?('color:'+color):'')+'">'+val+'</div></div>';
+        const tile=(label,val,color)=>'<div style="flex:1;min-width:70px;background:var(--bg-secondary);border-radius:8px;padding:6px 8px;">'+
+          '<div style="font-size:12px;color:var(--text-muted);margin-bottom:2px;">'+label+'</div>'+
+          '<div style="font-size:13px;font-weight:600;'+(color?('color:'+color):'')+'">'+val+'</div></div>';
         if(h.ok && h.health){
           const d=h.health;
           const alert=d.alerts&&d.alerts[0];
           const bad=alert&&alert.level!=='ok';
-          tiles.push(tile('CPU 温度',(d.cpu_temp!=null?d.cpu_temp+'°C':'–'),bad?'var(--danger-color)':''));
-          tiles.push(tile('存储占用',(d.disk_used_pct!=null?d.disk_used_pct+'%':'–')));
-          tiles.push(tile('内存占用',(d.mem_used_pct!=null?d.mem_used_pct+'%':'–')));
-          tiles.push(tile('运行中容器',(d.containers_running!=null?d.containers_running+'':'–')));
+          // 只要 4 项：开机时长 / 内存 / CPU / 硬盘（其余不是重点，把空间让给主要内容）
+          const _up = d.uptime_zh || (d.uptime ? String(d.uptime).replace(/,/g,'').replace(/weeks?/g,'周').replace(/days?/g,'天').replace(/hours?/g,'小时').replace(/minutes?/g,'分') : '–');
+          tiles.push(tile('开机',_up));
+          tiles.push(tile('内存',(d.mem_used_pct!=null?d.mem_used_pct+'%':'–')));
+          tiles.push(tile('CPU',(d.cpu_pct!=null?d.cpu_pct+'%':(d.load1!=null?d.load1:'–'))));
+          tiles.push(tile('硬盘',(d.disk_used_pct!=null?d.disk_used_pct+'%'+(d.disk_total?(' / '+d.disk_total):''):'–')));
           if(upd) upd.textContent='更新于 '+String(d.ts||'').slice(11);
           if(bad){
             body.innerHTML=tiles.join('')+'<div style="width:100%;font-size:12px;color:var(--danger-color);margin-top:4px;">! '+esc(alert.msg)+'</div>';
             return;
           }
         } else { tiles.push(tile('NAS 状态','离线','var(--danger-color)')); }
-        if(m.ok && m.report){
-          const r=m.report.summary;
-          tiles.push(tile('媒体健康分',(r.health_score!=null?r.health_score+'/100':'–'),r.health_score<60?'var(--warning-color,#ff9f0a)':''));
-        }
+
         body.innerHTML=tiles.join('');
       }catch(e){ body.innerHTML='<div style="color:var(--text-muted);font-size:12px;">状态加载失败：'+esc(e.message)+'</div>'; }
     }
