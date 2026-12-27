@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.11.2-polish';
+const CACHE_NAME = 'xiaoya-v2.12.0-jarvis';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -646,15 +646,32 @@ def build_ask_context(cfg=None):
     try:
         adir = DATA_DIR / "accounting"
         rows = []
+        inc = exp = 0.0
         for fp in sorted(adir.glob("*.json"))[-40:]:
             try:
                 d = json.loads(fp.read_text(encoding="utf-8"))
-                if isinstance(d, dict):
-                    rows.append("- " + str(d.get("merchant") or d.get("title") or "")[:40] + " " + str(d.get("amount") or d.get("金额") or ""))
+                if not isinstance(d, dict):
+                    continue
+                cf = ((d.get("analysis") or {}).get("candidate_fields") or {})
+                try:
+                    amt = float(cf.get("amount") or 0)
+                except (TypeError, ValueError):
+                    amt = 0.0
+                direction = (cf.get("direction") or "expense").lower()
+                if amt > 0:
+                    if direction == "income":
+                        inc += amt
+                    else:
+                        exp += amt
+                day = (d.get("received_at") or "")[:10]
+                who = cf.get("merchant") or (d.get("original_text") or "")[:24]
+                rows.append("- %s %s %.2f元 %s" % (
+                    day, "收入" if direction == "income" else "支出", amt, str(who)[:24]))
             except Exception:
                 pass
         if rows:
-            parts.append("【账本(近期)】\n" + "\n".join(rows[-30:]))
+            parts.append("【账本】共%d笔，累计收入%.2f元、支出%.2f元、结余%.2f元\n近期明细：\n%s"
+                         % (len(rows), inc, exp, inc - exp, "\n".join(rows[-20:])))
     except Exception:
         pass
     try:
@@ -1652,7 +1669,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.22"
+    server_version = "PersonalSecretary/0.9.23"
 
     def log_message(self, fmt, *args):
         return
@@ -1819,7 +1836,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.22", "capture": "L0",
+                    "version": "0.9.23", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1926,7 +1943,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.22",
+                    "version": "0.9.23",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2040,6 +2057,100 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {"ok": True, "answer": answer, "model": ai_cfg.get("model")})
             except Exception as e:
                 return self.send_json(200, {"ok": False, "error": str(e)})
+
+        if path == "/api/jarvis-brief":
+            """小雅先开口：基于真实数据说一句今天该关注的事。"""
+            try:
+                today = datetime.now().strftime("%Y-%m-%d")
+                rems = [r for r in load_reminders() if isinstance(r, dict) and not r.get("done")]
+                today_items = [r for r in rems if (r.get("due_time") or "").startswith(today)]
+                overdue = [r for r in rems if (r.get("due_time") or "")[:10] and (r.get("due_time") or "")[:10] < today]
+                later = [r for r in rems if (r.get("due_time") or "")[:10] and (r.get("due_time") or "")[:10] > today]
+
+                def brief_of(r):
+                    return {
+                        "id": r.get("id"),
+                        "content": (r.get("content") or "")[:60],
+                        "due_time": r.get("due_time") or "",
+                        "category": r.get("category") or "",
+                    }
+
+                if overdue:
+                    line = "有 %d 件已经过期没处理，先看这个：" % len(overdue)
+                    items = [brief_of(r) for r in overdue[:3]]
+                elif today_items:
+                    line = "今天有 %d 件事要做：" % len(today_items)
+                    items = [brief_of(r) for r in today_items[:3]]
+                elif later:
+                    nxt = sorted(later, key=lambda r: r.get("due_time") or "")[0]
+                    line = "今天没安排。最近一件是 %s：%s" % (
+                        (nxt.get("due_time") or "")[:16].replace("T", " "), (nxt.get("content") or "")[:30])
+                    items = []
+                else:
+                    line = "今天没安排，也没有欠着的待办。有事直接跟我说。"
+                    items = []
+                return self.send_json(200, {"ok": True, "line": line, "items": items,
+                                            "counts": {"today": len(today_items), "overdue": len(overdue), "later": len(later)}})
+            except Exception as e:
+                return self.send_json(200, {"ok": False, "error": str(e)})
+
+        if path == "/api/jarvis":
+            """一句话进来：自动判断「办事」还是「问事」，办完直接回话。"""
+            length = int(self.headers.get("Content-Length", "0"))
+            try:
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                msg = (body.get("message") or "").strip()
+                if not msg:
+                    return self.send_json(400, {"ok": False, "error": "说点什么"})
+                cfg = load_config()
+
+                # ---- 意图判断 ----
+                ask_words = ("多少", "哪些", "哪个", "几笔", "怎么样", "如何", "什么时候", "谁", "为什么",
+                             "还剩", "还差", "欠", "查一下", "统计", "汇总", "有没有", "是不是", "多少钱")
+                cmd_words = ("提醒我", "记一下", "记住", "帮我记", "安排", "通知")
+                is_ask = (msg.endswith("?") or msg.endswith("？") or any(w in msg for w in ask_words))
+                if any(w in msg for w in cmd_words):
+                    is_ask = False
+
+                if is_ask:
+                    ai_cfg = cfg.get("ai", {})
+                    if not (ai_cfg.get("enabled") and ai_cfg.get("key")):
+                        return self.send_json(200, {"ok": True, "intent": "ask",
+                                                    "reply": "AI 还没配好，我现在答不了。去设置里填一下 API Key。"})
+                    context = build_ask_context(cfg)
+                    prompt = ("你是个人助手「小雅」。严格根据下面的真实数据回答，不要编造；数据里没有就说不知道。"
+                              "回答口语化、一两句话、用中文。\n\n【工作台数据】\n" + context[:6000] +
+                              "\n\n【用户问题】\n" + msg)
+                    payload = json.dumps({
+                        "model": ai_cfg.get("model", "sensenova-6.8-flash-lite"),
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0.3, "max_tokens": 2000
+                    }).encode()
+                    req = urllib.request.Request(
+                        f"{ai_cfg.get('url')}/chat/completions", data=payload,
+                        headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=30) as r:
+                        res = json.loads(r.read().decode())
+                    answer = res["choices"][0]["message"]["content"].strip()
+                    return self.send_json(200, {"ok": True, "intent": "ask", "reply": answer})
+
+                # ---- 办事：写记录 + 同步分类归档 ----
+                rec = write_record("inbox", msg, files_list=[], client_geo={})
+                rpath = None
+                for p, d in all_records():
+                    if d.get("id") == rec.get("id"):
+                        rpath = p
+                        break
+                status, target = auto_file_record(rec, rpath=rpath)
+                if status == "filed":
+                    reply = "记到「%s」了。" % target
+                else:
+                    reply = "先存进收件箱了，我还没判准该归哪儿。"
+                return self.send_json(200, {"ok": True, "intent": "record", "reply": reply,
+                                            "target": target, "status": status, "record_id": rec.get("id")})
+            except Exception as e:
+                logger.error(f"jarvis 失败: {e}")
+                return self.send_json(500, {"ok": False, "error": str(e)})
 
         if path == "/api/passkey/register/begin":
             try:
