@@ -1621,6 +1621,26 @@
         -webkit-tap-highlight-color: transparent;
       }
       .jarvis-row button:disabled { opacity: .55; }
+      .jarvis-row button.jb-ico {
+        width: 38px; height: 38px; flex-shrink: 0;
+        background: transparent; color: var(--text-secondary);
+        border: 1px solid var(--border-color);
+      }
+      .jarvis-row button.jb-ico.recording {
+        color: #fff; background: var(--primary-color); border-color: var(--primary-color);
+      }
+      .jarvis-files { display: flex; flex-wrap: wrap; gap: 6px; }
+      .jarvis-files:empty { display: none; }
+      .jarvis-files .jf-chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 11.5px; color: var(--text-secondary);
+        background: var(--bg-tertiary); border-radius: 12px;
+        padding: 4px 8px;
+      }
+      .jarvis-files .jf-chip button {
+        width: 16px; height: 16px; padding: 0; border: 0; background: none;
+        color: var(--text-muted); cursor: pointer; font-size: 13px; line-height: 1;
+      }
       .jarvis-thread {
         display: flex; flex-direction: column; gap: 6px;
         max-height: 132px; overflow-y: auto;
@@ -2990,8 +3010,15 @@
     <!-- 小雅：底部固定输入条（一个入口，丢给他就办；不懂他会反问） -->
     <div id="jarvisBar" class="jarvis-bar">
       <div id="jarvisThread" class="jarvis-thread"></div>
+      <div id="jarvisFiles" class="jarvis-files"></div>
       <div class="jarvis-row">
-        <input type="text" id="jarvisInput" placeholder="丢给他：一句话 / 一件事，他自己整" onkeydown="if(event.key==='Enter'){event.preventDefault();sendJarvis();}">
+        <button class="jb-ico" onclick="openPhotoPicker('jarvis')" aria-label="拍照/相册">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <button class="jb-ico" id="jbMic" onclick="toggleJarvisVoice()" aria-label="语音">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+        </button>
+        <input type="text" id="jarvisInput" placeholder="丢给他：一句话 / 照片 / 说一句，他自己整" onkeydown="if(event.key==='Enter'){event.preventDefault();sendJarvis();}">
         <button id="jarvisSendBtn" onclick="sendJarvis()" aria-label="发送">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
         </button>
@@ -3272,13 +3299,13 @@
       d.innerText = text;
       thread.appendChild(d);
       thread.scrollTop = thread.scrollHeight;
-      // 20 秒后自动收起（回到最矮不挡看板）；但他正在等你补充说明时不收
+      // 45 秒后自动收起（回到最矮不挡看板）；处理中或他正在等你补充时不收
       if (window._jbTimer) clearTimeout(window._jbTimer);
       window._jbTimer = setTimeout(() => {
-        if (_jarvisPending) return;
+        if (_jarvisPending || _jarvisBusy) return;
         const t = document.getElementById('jarvisThread');
         if (t) t.innerHTML = '';
-      }, 20000);
+      }, 45000);
       return d;
     }
 
@@ -3302,6 +3329,76 @@
       } catch (e) {}
     }
 
+    /* 语音：说一句直接进输入框（浏览器原生识别，无需 key） */
+    let _jbRecording = false;
+    function toggleJarvisVoice() {
+      const mic = document.getElementById('jbMic');
+      if (_jbRecording) {
+        try { stopSpeechRecognition('jarvis'); } catch (e) {}
+        _jbRecording = false;
+        if (mic) mic.classList.remove('recording');
+        toast('已停止录音');
+      } else {
+        const ok = startSpeechRecognition('jarvis');
+        if (ok !== false) {
+          _jbRecording = true;
+          if (mic) mic.classList.add('recording');
+          toast('在听…说完再点一下结束');
+        }
+      }
+    }
+
+    /* 附件芯片：显示已选的图片/文件，可单个移除 */
+    function renderJarvisFiles() {
+      const box = document.getElementById('jarvisFiles');
+      if (!box) return;
+      const arr = Array.isArray(selectedFilesMap['jarvis']) ? selectedFilesMap['jarvis'] : [];
+      box.innerHTML = arr.map((f, i) =>
+        `<span class="jf-chip">${_jEsc(f.name || '文件')}<button onclick="removeJarvisFile(${i})" aria-label="移除">×</button></span>`
+      ).join('');
+    }
+    function removeJarvisFile(i) {
+      const arr = selectedFilesMap['jarvis'];
+      if (Array.isArray(arr)) arr.splice(i, 1);
+      renderJarvisFiles();
+    }
+
+    /* 带附件发送：走 /api/capture（自动分类归档 + 定位），再回一句「记到X了」 */
+    async function jarvisSendFiles(files, text) {
+      const fd = new FormData();
+      if (text) fd.append('text', text);
+      for (const f of files) {
+        let out = f;
+        try { out = await compressImageIfNeeded(f); } catch (e) {}
+        fd.append('file', out, out.name || 'attachment');
+      }
+      try { await attachGeoToForm(fd, files[0]); } catch (e) {}
+      fd.append('route', 'inbox');
+      const res = await fetch('/api/capture', {
+        method: 'POST',
+        headers: { 'X-Secretary-Route': 'inbox', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
+        body: fd
+      });
+      const d = await res.json();
+      if (!d.ok) return '照片没传上去，再试一次。';
+      const rid = d.record && d.record.id;
+      // 等后台分类归档（最多 18 秒）
+      for (let i = 0; i < 12; i++) {
+        await new Promise(r => setTimeout(r, 1500));
+        try {
+          const rr = await fetch('/api/records/' + rid, { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } });
+          const rd = await rr.json();
+          const rec = rd.record || {};
+          const st = (rec.review || {}).state;
+          if (st === 'auto_filed' && rec.route) return '照片记到「' + rec.route + '」了。';
+          if (rec.analysis && (rec.analysis.candidate_labels || []).length && st !== 'auto_filed') {
+            if (i > 3) return '照片先存收件箱了，我没看准归哪儿。要不要告诉我这是给哪个工地的？';
+          }
+        } catch (e) {}
+      }
+      return '照片已存，分类还在跑，一会儿刷新看看。';
+    }
+
     let _jarvisBusy = false;
     async function sendJarvis() {
       const inp = document.getElementById('jarvisInput');
@@ -3313,6 +3410,20 @@
       if (btn) btn.disabled = true;
       inp.value = '';
       jbPush(msg, 'user');
+
+      // 有照片/文件：走带附件流程（自动分类归档 + 定位）
+      const _files = Array.isArray(selectedFilesMap['jarvis']) ? selectedFilesMap['jarvis'].slice() : [];
+      if (_files.length) {
+        const thinking0 = jbPush('正在收照片…', 'bot', true);
+        selectedFilesMap['jarvis'] = [];
+        renderJarvisFiles();
+        const reply0 = await jarvisSendFiles(_files, msg);
+        if (thinking0) { thinking0.innerText = reply0; thinking0.className = 'jb-bot'; }
+        _jarvisBusy = false;
+        if (btn) btn.disabled = false;
+        return;
+      }
+
       const thinking = jbPush('在想…', 'bot', true);
       try {
         const payload = { message: msg };
@@ -4440,6 +4551,7 @@
           el.innerText = count === 1 ? ('<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 已选照片: ' + files[0].name) : (`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 已选 ${count} 张相册照片 (支持批量上传)`);
         }
         toast(`已添加 ${files.length} 张照片 (共 ${count} 张)`);
+        if (activeTarget === 'jarvis' && typeof renderJarvisFiles === 'function') renderJarvisFiles();
       }
     }
     function onFileSelected(input, labelId) {
@@ -4472,7 +4584,7 @@
     /* ===== 语音转文字：浏览器原生 Web Speech API（免费，手机自带，无需 API key）===== */
     let speechRecognition = null;
     let speechTranscript = '';
-    const TARGET_INPUT_MAP = { inbox: 'inboxInput', money: 'moneyInput', proj: 'projInput', ideas: 'ideaInput' };
+    const TARGET_INPUT_MAP = { inbox: 'inboxInput', money: 'moneyInput', proj: 'projInput', ideas: 'ideaInput', jarvis: 'jarvisInput' };
 
     function startSpeechRecognition(target) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
