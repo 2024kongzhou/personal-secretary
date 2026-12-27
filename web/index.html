@@ -2870,7 +2870,7 @@
                   <button class="btn btn-primary" style="flex:1;" onclick="saveNewsCats()">保存类目</button>
                   <button class="btn btn-secondary" onclick="toggleAllNewsCats()">全选/全不选</button>
                 </div>
-                <div style="font-size:12px;color:var(--text-muted);margin-top:8px;" id="cfgNewsCatsHint">全部类目实测可抓取</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:8px;" id="cfgNewsCatsHint">全部类目均已实测可抓取；没勾的不会去抓</div>
               </div>
             </div>
 
@@ -3851,13 +3851,17 @@
       items.forEach(n => {
         const d = document.createElement('div');
         d.style.cssText = 'font-size:12.5px;color:var(--text-secondary);line-height:1.5;padding:6px 8px;background:var(--bg-tertiary);border-radius:6px;';
-        const t = document.createElement('span');
-        t.style.cssText = 'color:var(--text-muted);font-size:12px;margin-right:3px;';
-        t.textContent = '[' + (n.time || '') + ']';
+        // 本地新闻（HTML 源）没有时间，就不显示空括号
+        if (n.time) {
+          const t = document.createElement('span');
+          t.style.cssText = 'color:var(--text-muted);font-size:12px;margin-right:3px;';
+          t.textContent = '[' + n.time + ']';
+          d.appendChild(t);
+        }
         const b = document.createElement('span');
         b.style.cssText = 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;';
         b.textContent = n.title || '';
-        d.appendChild(t); d.appendChild(b);
+        d.appendChild(b);
         frag.appendChild(d);
       });
       list.innerHTML = '';
@@ -4161,7 +4165,8 @@
     }, true);
 
     /* ===== 日报新闻类目（设置页勾选）===== */
-    const NEWS_CATS_ALL = ['要闻','国际','A股','港股','美股','外汇','商品','债券','科技'];
+    // 类目清单由后端 /api/config 的 news_cats_all 提供（以后加类目不用改前端）
+    let NEWS_CATS_ALL = [];
 
     function renderNewsCatChecks(enabled) {
       const box = document.getElementById('cfgNewsCats');
@@ -4187,9 +4192,15 @@
     }
     function renderNewsCatChecksFromConfig(d) {
       const cfg = (d && d.config) || {};
+      applyNewsCatsAll(cfg);
       renderNewsCatChecksFromConfigImpl(cfg.news_cats);
     }
     function renderNewsCatChecksFromConfigImpl(cats) { renderNewsCatChecks(cats); }
+    function applyNewsCatsAll(cfg) {
+      if (cfg && Array.isArray(cfg.news_cats_all) && cfg.news_cats_all.length) {
+        NEWS_CATS_ALL = cfg.news_cats_all.slice();
+      }
+    }
 
     function saveNewsCats() {
       const cats = [...document.querySelectorAll('#cfgNewsCats input[type=checkbox]')]

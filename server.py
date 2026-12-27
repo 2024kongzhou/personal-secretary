@@ -14,6 +14,7 @@ import pathlib
 import re
 import shutil
 import uuid
+import html
 import urllib.request
 import urllib.error
 import urllib.parse
@@ -546,19 +547,55 @@ def _get_news():
     _news_cache["ts"] = now
     return items
 
-# 新闻类目 ↔ 数据源频道（全部实测可用）。用户在设置里勾选要看哪些。
-NEWS_CHANNELS = [
-    ("sina",             "要闻"),
-    ("global-channel",   "国际"),
-    ("a-stock-channel",  "A股"),
-    ("hk-stock-channel", "港股"),
-    ("us-stock-channel", "美股"),
-    ("forex-channel",    "外汇"),
-    ("commodity-channel","商品"),
-    ("bond-channel",     "债券"),
-    ("tech-channel",     "科技"),
-]
-NEWS_CATS_ALL = [name for _, name in NEWS_CHANNELS]
+# ============================================================
+# 新闻类目 ↔ 数据源（每一项都实测过能取到真实数据）
+#   ("sina", lid)    新浪滚动新闻
+#   ("wscn", channel) 华尔街见闻频道
+#   ("html", url)     本地新闻站首页解析
+#   ("kw",  类目名)   从宽频道池里按关键词筛（教育/汽车/AI 这类没有独立源的）
+# ============================================================
+NEWS_SOURCES = {
+    # —— 综合 ——
+    "要闻":     ("sina", 2509),
+    "国内":     ("sina", 2510),
+    "国际":     ("sina", 2511),
+    "社会":     ("sina", 2510),   # 2510 含民生社会
+    # —— 分领域 ——
+    "体育":     ("sina", 2512),
+    "娱乐":     ("sina", 2513),
+    "军事":     ("sina", 2514),   # 含国际军事+国内军事
+    "科技":     ("sina", 2515),
+    "财经":     ("sina", 2517),   # 含大陆+全球财经
+    # —— 金融细分（华尔街见闻）——
+    "A股":      ("wscn", "a-stock-channel"),
+    "港股":     ("wscn", "hk-stock-channel"),
+    "美股":     ("wscn", "us-stock-channel"),
+    "国际财经": ("wscn", "global-channel"),
+    "外汇":     ("wscn", "forex-channel"),
+    "商品":     ("wscn", "commodity-channel"),
+    "债券":     ("wscn", "bond-channel"),
+    # —— 本地（山东/滨州）——
+    "山东":     ("html", "https://sd.sina.com.cn/"),
+    "滨州":     ("html", "http://binzhou.iqilu.com/"),
+    # —— 关键词派生（宽频道池筛选）——
+    "教育":     ("kw", "教育"),
+    "汽车":     ("kw", "汽车"),
+    "AI":       ("kw", "AI"),
+}
+NEWS_CATS_ALL = list(NEWS_SOURCES.keys())
+
+# 关键词派生类的词典
+NEWS_KW_DICT = {
+    "教育": ["教育", "学校", "高校", "大学", "高考", "中考", "招生", "教师",
+             "学生", "留学", "考研", "培训", "校园", "课程"],
+    "汽车": ["汽车", "车企", "新车", "电动", "新能源车", "比亚迪", "特斯拉",
+             "蔚来", "小鹏", "理想", "续航", "智驾", "车市", "车型"],
+    "AI":   ["人工智能", "AI", "大模型", "算力", "智能体", "GPT", "算法",
+             "机器人", "深度学习", "神经网络"],
+}
+
+_HTML_BOILER = ("版权声明", "白名单", "公开招聘", "启事", "联系我们", "关于我们",
+                "广告服务", "网站地图", "隐私", "登录", "注册")
 
 
 def _news_cats_enabled():
@@ -573,80 +610,160 @@ def _news_cats_enabled():
     return NEWS_CATS_ALL
 
 
-def _fetch_news_real():
-    """从真实源抓财经新闻(排除体育/娱乐/宗教),多源多频道聚合,每条带类目标签。
-
-    类目由**来源频道**决定(不是猜关键词),前端按 cat 做本地筛选,零额外请求。
-    """
-    collected = []
-
-    def _wscn(channel, cat, limit=25):
-        """华尔街见闻快讯，channel 决定类目"""
-        try:
-            url = ("https://api-one-wscn.awtmt.com/apiv1/content/lives"
-                   f"?channel={channel}&limit={limit}")
-            d = _http_get_json(url)
-            for it in (d.get("data") or {}).get("items", [])[:limit]:
-                t = (it.get("content_text") or it.get("title") or "").strip()
-                if not t:
-                    continue
-                dt = it.get("display_time") or ""
-                if isinstance(dt, (int, float)):
-                    tm = time.strftime("%H:%M", time.localtime(dt))
-                elif isinstance(dt, str) and len(dt) >= 16:
-                    tm = dt[11:16]
-                else:
-                    tm = ""
-                collected.append({"title": t[:90], "source": "华尔街见闻",
-                                  "time": tm, "cat": cat})
-        except Exception as e:
-            logger.warning(f"新闻源 {channel} 失败: {e}")
-
-    enabled = set(_news_cats_enabled())
-
-    # 源1: 新浪财经7x24直播(综合要闻)
-    if "要闻" in enabled:
-      try:
-        url = ("https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=30"
-               "&zhibo_id=152&tag_id=0&dire=f&dpc=1")
+def _src_sina(lid, limit=30):
+    out = []
+    try:
+        url = ("https://feed.mix.sina.com.cn/api/roll/get?pageid=153"
+               f"&lid={lid}&num={limit}&page=1")
         d = _http_get_json(url)
-        for it in ((d.get("result") or {}).get("data", {})
-                   .get("feed", {}).get("list", []) or [])[:30]:
-            t = (it.get("rich_text") or it.get("text") or "").strip()
+        for it in ((d.get("result") or {}).get("data") or [])[:limit]:
+            t = (it.get("title") or "").strip()
             if t:
-                collected.append({"title": t[:90], "source": "新浪财经",
-                                  "time": (it.get("create_time") or "")[11:16],
-                                  "cat": "要闻"})
-      except Exception as e:
-        logger.warning(f"新闻源 新浪财经 失败: {e}")
+                ts = it.get("ctime") or it.get("mtime") or 0
+                tm = ""
+                try:
+                    tm = time.strftime("%H:%M", time.localtime(int(ts)))
+                except Exception:
+                    pass
+                out.append({"title": t[:90], "source": "新浪", "time": tm})
+    except Exception as e:
+        logger.warning(f"新浪 lid={lid} 失败: {e}")
+    return out
 
-    # 源2-N: 华尔街见闻各频道 → 各自的类目（按用户勾选）
-    for _ch, _cat in NEWS_CHANNELS:
-        if _ch == "sina" or _cat not in enabled:
-            continue
-        _wscn(_ch, _cat)
 
-    # 过滤: 排除体育/娱乐/宗教(用户明确不要),保留财经/时政/科技/产业
+def _src_wscn(channel, limit=25):
+    out = []
+    try:
+        url = ("https://api-one-wscn.awtmt.com/apiv1/content/lives"
+               f"?channel={channel}&limit={limit}")
+        d = _http_get_json(url)
+        for it in (d.get("data") or {}).get("items", [])[:limit]:
+            t = (it.get("content_text") or it.get("title") or "").strip()
+            if not t:
+                continue
+            dt = it.get("display_time") or ""
+            if isinstance(dt, (int, float)):
+                tm = time.strftime("%H:%M", time.localtime(dt))
+            elif isinstance(dt, str) and len(dt) >= 16:
+                tm = dt[11:16]
+            else:
+                tm = ""
+            out.append({"title": t[:90], "source": "华尔街见闻", "time": tm})
+    except Exception as e:
+        logger.warning(f"见闻 {channel} 失败: {e}")
+    return out
+
+
+def _src_html(url, limit=20):
+    """解析新闻站首页的 <a> 标题（本地新闻用）"""
+    out = []
+    try:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                          "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"})
+        html_txt = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", "ignore")
+        seen = set()
+        for m in re.finditer(r'<a[^>]+href="([^"]+)"[^>]*>([^<]{10,45})</a>', html_txt):
+            t = html.unescape(m.group(2)).strip()
+            if not t or len(t) < 10:
+                continue
+            if not re.search(r'[\u4e00-\u9fa5]{6,}', t):
+                continue
+            if any(b in t for b in _HTML_BOILER):
+                continue
+            if t in seen:
+                continue
+            seen.add(t)
+            out.append({"title": t[:90], "source": url.split("//")[-1].split("/")[0], "time": ""})
+            if len(out) >= limit:
+                break
+    except Exception as e:
+        logger.warning(f"HTML源 {url} 失败: {e}")
+    return out
+
+
+def _fetch_news_real():
+    """按用户勾选的类目抓新闻。每条带 cat 标签，前端本地筛选。"""
+    enabled = _news_cats_enabled()
     ban = ["体育", "足球", "篮球", "赛事", "联赛", "夺冠", "球员", "中超", "NBA",
            "世界杯", "奥运", "欧冠", "电竞", "游戏", "胜", "负", "战平", "进球",
            "娱乐", "明星", "影视", "电影", "综艺", "演唱会", "偶像", "出道",
            "宗教", "教会", "信仰", "寺庙", "祈祷"]
-    filtered = [n for n in collected if not any(b in n["title"] for b in ban)]
-    # 去重(按标题前30字)
+
+    # 需要关键词派生类目时，先拉一次宽频道池（2510国内 / 2515科技 / 2517财经）
+    pool = []
+    kw_cats = [c for c in enabled if NEWS_SOURCES.get(c, ("",))[0] == "kw"]
+    if kw_cats:
+        for lid in (2510, 2515, 2517):
+            pool.extend(_src_sina(lid, 50))
+
+    jobs = []
+    for cat in enabled:
+        spec = NEWS_SOURCES.get(cat)
+        if not spec:
+            continue
+        kind = spec[0]
+        if kind == "sina":
+            jobs.append((cat, _src_sina, spec[1]))
+        elif kind == "wscn":
+            jobs.append((cat, _src_wscn, spec[1]))
+        elif kind == "html":
+            jobs.append((cat, _src_html, spec[1]))
+
+    results = {}
+    if jobs:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            futs = {ex.submit(fn, arg): cat for cat, fn, arg in jobs}
+            for f in futs:
+                cat = futs[f]
+                try:
+                    results[cat] = f.result(timeout=20)
+                except Exception:
+                    results[cat] = []
+
+    collected = []
+    for cat, items in results.items():
+        for it in items:
+            it2 = dict(it)
+            it2["cat"] = cat
+            collected.append(it2)
+
+    # 关键词派生类目
+    for cat in kw_cats:
+        kws = NEWS_KW_DICT.get(cat, [])
+        for it in pool:
+            if any(k in it["title"] for k in kws):
+                it2 = dict(it)
+                it2["cat"] = cat
+                collected.append(it2)
+
+    # 过滤（体育/娱乐类目本身不适用黑名单）
+    keep = {"体育", "娱乐"}
+    filtered = [n for n in collected
+                if n["cat"] in keep or not any(b in n["title"] for b in ban)]
+
     seen, uniq = set(), []
     for n in filtered:
-        key = n["title"][:30]
-        if key not in seen:
-            seen.add(key)
-            uniq.append(n)
-    # 按时间倒序(有时间的排前面)
-    uniq.sort(key=lambda x: x.get("time") or "", reverse=True)
-    cats = []
+        # 按 (类目, 标题) 去重：同一篇稿可同时归入「国内」和「财经」等
+        key = (n.get("cat"), n["title"][:30])
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(n)
+
+    # 按类目分组，每类各取前 PER_CAT 条 —— 否则总量截断会把整个类目砍没
+    PER_CAT = 15
+    grouped = {}
     for n in uniq:
-        c = n.get("cat") or "要闻"
-        if c not in cats:
-            cats.append(c)
-    return {"items": uniq[:60], "ok": len(uniq) > 0,
+        grouped.setdefault(n["cat"], []).append(n)
+    final = []
+    for cat in enabled:
+        bucket = grouped.get(cat, [])
+        bucket.sort(key=lambda x: x.get("time") or "", reverse=True)
+        final.extend(bucket[:PER_CAT])
+    cats = [c for c in enabled if grouped.get(c)]
+    return {"items": final, "ok": len(final) > 0,
             "total": len(uniq), "cats": cats}
 
 
@@ -1763,7 +1880,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.33"
+    server_version = "PersonalSecretary/0.9.34"
 
     def log_message(self, fmt, *args):
         return
@@ -1930,7 +2047,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.33", "capture": "L0",
+                    "version": "0.9.34", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2007,6 +2124,7 @@ class Handler(BaseHTTPRequestHandler):
                     k = safe_cfg["ai"]["key"]
                     safe_cfg["ai"]["key_masked"] = k[:6] + "..." + k[-4:] if len(k) > 10 else "***"
                     safe_cfg["ai"]["key"] = ""  # 不返回完整 key
+                safe_cfg["news_cats_all"] = NEWS_CATS_ALL  # 前端据此渲染勾选框
                 return self.send_json(200, {"ok": True, "config": safe_cfg})
 
             if path == "/api/reminders":
@@ -2038,7 +2156,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.33",
+                    "version": "0.9.34",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
