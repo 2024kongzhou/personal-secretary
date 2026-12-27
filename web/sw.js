@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.20.1-news-cat';
+const CACHE_NAME = 'xiaoya-v2.21.1-newscfg';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

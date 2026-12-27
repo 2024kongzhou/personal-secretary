@@ -2853,6 +2853,27 @@
               </div>
             </div>
 
+            <!-- 模块 2.5：日报新闻类目（用户自己选要看什么） -->
+            <div class="note-card" style="cursor:default;margin-bottom:16px;">
+              <div class="note-card-header">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="display:inline-flex;color:var(--primary-color);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M2 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-3h6z"/></svg></span>
+                  <div>
+                    <div class="note-title">日报新闻类目</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">勾选你关心的，没勾的不会去抓（省流量也更快）</div>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top:12px;">
+                <div id="cfgNewsCats" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                <div style="display:flex;align-items:center;gap:10px;margin-top:12px;">
+                  <button class="btn btn-primary" style="flex:1;" onclick="saveNewsCats()">保存类目</button>
+                  <button class="btn btn-secondary" onclick="toggleAllNewsCats()">全选/全不选</button>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:8px;" id="cfgNewsCatsHint">全部类目实测可抓取</div>
+              </div>
+            </div>
+
             <!-- 模块 3：硬件麦克风与多模态采集规范 -->
             <div class="note-card" style="cursor:default;margin-bottom:16px;">
               <div class="note-card-header">
@@ -3572,7 +3593,7 @@
 
     /* 视图导航 */
     function switchNav(key) {
-      if (key === 'sett') { setTimeout(loadPushConfigIntoUI, 100); if (typeof fillAboutVersion === 'function') fillAboutVersion(); }
+      if (key === 'sett') { setTimeout(loadPushConfigIntoUI, 100); setTimeout(loadNewsCatsIntoUI, 120); if (typeof fillAboutVersion === 'function') fillAboutVersion(); }
       const sections = ['dash', 'inbox', 'money', 'proj', 'ideas', 'sett', 'remind', 'mine'];
       sections.forEach(s => {
         const el = document.getElementById('section-' + s);
@@ -4139,6 +4160,51 @@
       if (grid && grid.contains(e.target) && e.target.closest('.quick-tile')) closeQuickMenu();
     }, true);
 
+    /* ===== 日报新闻类目（设置页勾选）===== */
+    const NEWS_CATS_ALL = ['要闻','国际','A股','港股','美股','外汇','商品','债券','科技'];
+
+    function renderNewsCatChecks(enabled) {
+      const box = document.getElementById('cfgNewsCats');
+      if (!box) return;
+      const on = new Set(Array.isArray(enabled) && enabled.length ? enabled : NEWS_CATS_ALL);
+      box.innerHTML = NEWS_CATS_ALL.map(c =>
+        '<label style="display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border:1px solid var(--border-color);border-radius:10px;font-size:13px;color:var(--text-secondary);cursor:pointer;min-height:44px;">'
+        + '<input type="checkbox" value="' + c + '"' + (on.has(c) ? ' checked' : '') + ' style="accent-color:var(--primary-color);width:16px;height:16px;">' + c + '</label>'
+      ).join('');
+    }
+
+    function toggleAllNewsCats() {
+      const boxes = [...document.querySelectorAll('#cfgNewsCats input[type=checkbox]')];
+      const allOn = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allOn; });
+    }
+
+    function loadNewsCatsIntoUI() {
+      fetch('/api/config', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } })
+        .then(r => r.json())
+        .then(d => renderNewsCatChecksFromConfig(d))
+        .catch(() => renderNewsCatChecksFromConfig(null));
+    }
+    function renderNewsCatChecksFromConfig(d) {
+      const cfg = (d && d.config) || {};
+      renderNewsCatChecksFromConfigImpl(cfg.news_cats);
+    }
+    function renderNewsCatChecksFromConfigImpl(cats) { renderNewsCatChecks(cats); }
+
+    function saveNewsCats() {
+      const cats = [...document.querySelectorAll('#cfgNewsCats input[type=checkbox]')]
+        .filter(b => b.checked).map(b => b.value);
+      if (!cats.length) { toast('至少选一个类目'); return; }
+      fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
+        body: JSON.stringify({ news_cats: cats })
+      }).then(r => r.json()).then(d => {
+        if (d && d.ok) { toast('已保存 ' + cats.length + ' 个类目'); loadBriefing && loadBriefing(); }
+        else toast('保存失败：' + ((d && d.error) || '未知错误'));
+      }).catch(e => toast('保存失败：' + e.message));
+    }
+
     function _wxZh(desc) {
       const d = String(desc || '').trim();
       if (!d) return '';
@@ -4176,35 +4242,29 @@
           const alert=d.alerts&&d.alerts[0];
           const bad=alert&&alert.level!=='ok';
           // 只要 4 项：开机时长 / 内存 / CPU / 硬盘（其余不是重点，把空间让给主要内容）
-          // 开机只显示天数（用户要求），内存/CPU 两项
-          const _up = (d.uptime_days!=null) ? (d.uptime_days+'天') : (d.uptime_zh || '–');
-          tiles.push(tile('开机',_up));
-          tiles.push(tile('内存',(d.mem_used_pct!=null?d.mem_used_pct+'%':'–')));
-          tiles.push(tile('CPU',(d.cpu_pct!=null?d.cpu_pct+'%':(d.load1!=null?d.load1:'–'))));
-          // 硬盘：显示所有卷，不是只汇总一个
+          // 极简：一行搞定，不占屏（用户反馈太复杂）
+          const _up = (d.uptime_days!=null) ? (d.uptime_days+'天') : '–';
           const _vols = d.volumes || [];
-          if (_vols.length) {
-            let vh = '<div style="width:100%;display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">';
-            _vols.forEach(v => {
-              const pc = v.pct!=null ? v.pct : 0;
-              const col = pc>=90 ? 'var(--danger-color)' : (pc>=75 ? '#c98a1b' : 'var(--text-primary)');
-              vh += '<span style="flex:1;min-width:84px;background:var(--bg-secondary);border-radius:8px;padding:5px 7px;">'
-                 +  '<span style="font-size:12px;color:var(--text-muted);">'+esc(v.name)+'</span>'
-                 +  '<b style="font-size:13px;color:'+col+';margin-left:4px;">'+pc+'%</b>'
-                 +  '<span style="font-size:12px;color:var(--text-muted);margin-left:3px;">'+(v.used||'')+'/'+(v.size||'')+'</span>'
-                 +  '</span>';
-            });
-            vh += '</div>';
-            tiles.push(vh);
-          } else {
-            tiles.push(tile('硬盘',(d.disk_used_pct!=null?d.disk_used_pct+'%'+(d.disk_total?(' / '+d.disk_total):''):'–')));
-          }
+          const _volTxt = _vols.length
+            ? _vols.map(v => esc(v.name.replace('盘','')) + ' ' + (v.pct!=null?v.pct+'%':'–')).join('  ')
+            : '';
+          const item = (k, v, col) => '<span style="font-size:12.5px;color:var(--text-secondary);white-space:nowrap;">'
+            + k + ' <b style="color:' + (col||'var(--text-primary)') + ';">' + v + '</b></span>';
+          const _cpu = (d.cpu_pct!=null?d.cpu_pct+'%':(d.load1!=null?d.load1:'–'));
+          tiles.push('<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;">'
+            + item('开机', _up)
+            + item('内存', (d.mem_used_pct!=null?d.mem_used_pct+'%':'–'))
+            + item('CPU', _cpu)
+            + (_volTxt ? '<span style="font-size:12.5px;color:var(--text-muted);white-space:nowrap;">硬盘 <b style="color:var(--text-primary);font-weight:600;">' + _volTxt + '</b></span>' : '')
+            + '</div>');
           if(upd) upd.textContent='更新于 '+String(d.ts||'').slice(11);
           if(bad){
             body.innerHTML=tiles.join('')+'<div style="width:100%;font-size:12px;color:var(--danger-color);margin-top:4px;">! '+esc(alert.msg)+'</div>';
             return;
           }
-        } else { tiles.push(tile('NAS 状态','离线','var(--danger-color)')); }
+        } else {
+          tiles.push('<span style="font-size:12.5px;color:var(--danger-color);">NAS 离线</span>');
+        }
 
         body.innerHTML=tiles.join('');
       }catch(e){ body.innerHTML='<div style="color:var(--text-muted);font-size:12px;">状态加载失败：'+esc(e.message)+'</div>'; }

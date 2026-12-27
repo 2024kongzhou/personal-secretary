@@ -546,6 +546,33 @@ def _get_news():
     _news_cache["ts"] = now
     return items
 
+# 新闻类目 ↔ 数据源频道（全部实测可用）。用户在设置里勾选要看哪些。
+NEWS_CHANNELS = [
+    ("sina",             "要闻"),
+    ("global-channel",   "国际"),
+    ("a-stock-channel",  "A股"),
+    ("hk-stock-channel", "港股"),
+    ("us-stock-channel", "美股"),
+    ("forex-channel",    "外汇"),
+    ("commodity-channel","商品"),
+    ("bond-channel",     "债券"),
+    ("tech-channel",     "科技"),
+]
+NEWS_CATS_ALL = [name for _, name in NEWS_CHANNELS]
+
+
+def _news_cats_enabled():
+    """用户勾选的类目；没配过就全选"""
+    try:
+        cfg = load_config()
+        cats = cfg.get("news_cats")
+        if isinstance(cats, list) and cats:
+            return [c for c in cats if c in NEWS_CATS_ALL] or NEWS_CATS_ALL
+    except Exception:
+        pass
+    return NEWS_CATS_ALL
+
+
 def _fetch_news_real():
     """从真实源抓财经新闻(排除体育/娱乐/宗教),多源多频道聚合,每条带类目标签。
 
@@ -575,8 +602,11 @@ def _fetch_news_real():
         except Exception as e:
             logger.warning(f"新闻源 {channel} 失败: {e}")
 
+    enabled = set(_news_cats_enabled())
+
     # 源1: 新浪财经7x24直播(综合要闻)
-    try:
+    if "要闻" in enabled:
+      try:
         url = ("https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=30"
                "&zhibo_id=152&tag_id=0&dire=f&dpc=1")
         d = _http_get_json(url)
@@ -587,13 +617,14 @@ def _fetch_news_real():
                 collected.append({"title": t[:90], "source": "新浪财经",
                                   "time": (it.get("create_time") or "")[11:16],
                                   "cat": "要闻"})
-    except Exception as e:
+      except Exception as e:
         logger.warning(f"新闻源 新浪财经 失败: {e}")
 
-    # 源2-5: 华尔街见闻各频道 → 各自的类目
-    _wscn("global-channel", "国际")
-    _wscn("a-stock-channel", "A股")
-    _wscn("us-stock-channel", "美股")
+    # 源2-N: 华尔街见闻各频道 → 各自的类目（按用户勾选）
+    for _ch, _cat in NEWS_CHANNELS:
+        if _ch == "sina" or _cat not in enabled:
+            continue
+        _wscn(_ch, _cat)
 
     # 过滤: 排除体育/娱乐/宗教(用户明确不要),保留财经/时政/科技/产业
     ban = ["体育", "足球", "篮球", "赛事", "联赛", "夺冠", "球员", "中超", "NBA",
@@ -622,6 +653,7 @@ def _fetch_news_real():
 # ========== 默认配置 ==========
 DEFAULT_CONFIG = {
     "project_list": [],
+    "news_cats": NEWS_CATS_ALL[:],  # 日报新闻类目（设置页可勾选）
     "account_categories": ["日常餐饮", "差旅交通", "工程采购", "办公开销"],
     "paths": {
         "inbox": "inbox",
@@ -1731,7 +1763,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.32"
+    server_version = "PersonalSecretary/0.9.33"
 
     def log_message(self, fmt, *args):
         return
@@ -1898,7 +1930,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.32", "capture": "L0",
+                    "version": "0.9.33", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2006,7 +2038,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.32",
+                    "version": "0.9.33",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2555,6 +2587,13 @@ class Handler(BaseHTTPRequestHandler):
                         cfg["webdav"].update(new_cfg["webdav"])
                     if "push" in new_cfg:
                         cfg.setdefault("push", {}).update(new_cfg["push"])
+                    if "news_cats" in new_cfg:
+                        cats = new_cfg["news_cats"]
+                        if isinstance(cats, list):
+                            cfg["news_cats"] = [c for c in cats if c in NEWS_CATS_ALL]
+                            # 改了类目必须清新闻缓存，否则 30 分钟内还返回旧结果
+                            _news_cache["data"] = None
+                            _news_cache["ts"] = 0
                     save_config(cfg)
                     logger.info("配置已更新")
                     return self.send_json(200, {"ok": True, "message": "配置已保存生效", "config": cfg})
