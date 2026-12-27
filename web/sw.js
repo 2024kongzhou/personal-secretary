@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.26.0-term-today';
+const CACHE_NAME = 'xiaoya-v2.27.0-commercial';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

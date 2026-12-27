@@ -21,6 +21,7 @@ import urllib.parse
 import struct
 import sys
 import math
+import gzip
 import hmac
 import logging
 import subprocess
@@ -1946,7 +1947,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.38"
+    server_version = "PersonalSecretary/0.9.39"
 
     def log_message(self, fmt, *args):
         return
@@ -1968,13 +1969,85 @@ class Handler(BaseHTTPRequestHandler):
             return hmac.compare_digest(token, AUTH_TOKEN)
         return False
 
+    # ========== 商业级：登录失败限流 ==========
+    # 同一 IP 连续失败 5 次 → 锁 60 秒（防止暴力破解）
+    _auth_fail = {}          # ip -> (count, first_ts)
+    _AUTH_MAX_FAIL = 5
+    _AUTH_LOCK_SEC = 60
+
+    def _auth_rate_limited(self):
+        ip = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or self.client_address[0]
+        cnt, ts = self._auth_fail.get(ip, (0, 0))
+        if cnt >= self._AUTH_MAX_FAIL and (time.time() - ts) < self._AUTH_LOCK_SEC:
+            return True
+        if (time.time() - ts) > self._AUTH_LOCK_SEC:
+            self._auth_fail.pop(ip, None)
+        return False
+
+    def _auth_clear(self):
+        ip = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or self.client_address[0]
+        self._auth_fail.pop(ip, None)
+
+    def _auth_record_fail(self):
+        ip = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or self.client_address[0]
+        cnt, ts = self._auth_fail.get(ip, (0, time.time()))
+        if (time.time() - ts) > self._AUTH_LOCK_SEC:
+            cnt, ts = 0, time.time()
+        self._auth_fail[ip] = (cnt + 1, ts)
+
     def require_auth(self):
-        if not self.check_auth():
-            self.send_json(401, {"ok": False, "error": "未认证，请提供有效的 Bearer Token"})
+        # 先认证：成功就放行并清零失败计数（不能因为之前输错过一次就锁住合法用户）
+        if self.check_auth():
+            self._auth_clear()
+            return True
+        # 失败才计次，超限才锁
+        if self._auth_rate_limited():
+            self.send_json(429, {"ok": False, "error": "认证失败次数过多，请 60 秒后再试"})
             return False
-        return True
+        self._auth_record_fail()
+        self.send_json(401, {"ok": False, "error": "未认证，请提供有效的 Bearer Token"})
+        return False
 
     # ========== CORS ==========
+    # ========== 商业级：安全响应头 ==========
+    def set_security_headers(self):
+        """安全响应头（商业级基线）。
+
+        CSP 里 script/style 允许 inline：小雅页面有 2 段内联脚本 + 581 处内联样式，
+        收紧会直接把功能打坏。但 default-src 收紧到 'self'，外部脚本/图片仍被拦。
+        """
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy", "geolocation=(self), microphone=(self), camera=(self)")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; "
+                         "script-src 'self' 'unsafe-inline'; "
+                         "style-src 'self' 'unsafe-inline'; "
+                         "img-src 'self' data: blob:; "
+                         "media-src 'self' blob:; "
+                         "connect-src 'self'; "
+                         "frame-ancestors 'self'; "
+                         "base-uri 'self'")
+
+    # ========== 商业级：gzip 压缩 ==========
+    def _maybe_gzip(self, body, content_type):
+        """文本类响应按需 gzip（index.html 371KB → 85KB）。"""
+        if "gzip" not in (self.headers.get("Accept-Encoding") or "").lower():
+            return body, False
+        if len(body) < 1024:
+            return body, False
+        ct = (content_type or "").lower()
+        if not any(x in ct for x in ("text/", "application/json", "javascript", "xml", "svg")):
+            return body, False
+        try:
+            out = gzip.compress(body, compresslevel=6)
+            if len(out) < len(body):
+                return out, True
+        except Exception:
+            pass
+        return body, False
+
     def set_cors_headers(self):
         origin = self.headers.get("Origin", "")
         if origin in CORS_ORIGINS:
@@ -1986,9 +2059,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_json(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False).encode()
+        ct = "application/json; charset=utf-8"
+        body, gz = self._maybe_gzip(body, ct)
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", ct)
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         self.set_cors_headers()
+        self.set_security_headers()
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -2113,7 +2192,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.38", "capture": "L0",
+                    "version": "0.9.39", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2223,7 +2302,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.38",
+                    "version": "0.9.39",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2265,9 +2344,15 @@ class Handler(BaseHTTPRequestHandler):
             if not file.is_file() or not file.resolve().is_relative_to(WEB_DIR.resolve()):
                 return self.send_error(404)
             data = file.read_bytes()
+            ct = mimetypes.guess_type(str(file))[0] or "application/octet-stream"
+            data, gz = self._maybe_gzip(data, ct)
             self.send_response(200)
-            self.send_header("Content-Type", mimetypes.guess_type(str(file))[0] or "application/octet-stream")
+            self.send_header("Content-Type", ct)
+            if gz:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
             self.set_cors_headers()
+            self.set_security_headers()
             # HTML 入口禁缓存，确保改动即时生效（根治手机端缓存旧版）
             if fpath == "index.html" or fpath.endswith(".html"):
                 self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
