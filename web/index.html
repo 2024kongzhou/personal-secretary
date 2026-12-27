@@ -2408,6 +2408,20 @@
               </div>
             </div>
 
+            <!-- 最近上传的记录：让用户知道传的东西在哪 -->
+            <div class="note-card" style="cursor:default;margin-top:16px;">
+              <div class="note-card-header">
+                <div>
+                  <div class="note-title">最近上传的记录</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">你传过的照片、语音、文字都在这儿</div>
+                </div>
+                <button class="btn-pill" onclick="loadInboxRecent()">刷新</button>
+              </div>
+              <div id="inboxRecentList" style="display:flex;flex-direction:column;gap:8px;">
+                <div style="color:var(--text-muted);font-size:12px;">加载中…</div>
+              </div>
+            </div>
+
             <!-- 分析结果面板 -->
             <div class="note-card hidden" id="analysisResultCard" style="margin-top:16px;cursor:default;">
               <div class="note-card-header">
@@ -3365,26 +3379,102 @@
       } catch (e) {}
     }
 
-    /* 语音：说一句直接进输入框（浏览器原生识别，无需 key） */
+    /* 语音：录真实音频 + HUD 计时 + 实时转文字，停止后明确告诉用户录了什么 */
     let _jbRecording = false;
-    function toggleJarvisVoice() {
+    let _jbRecorder = null;
+    let _jbChunks = [];
+    let _jbStartTs = 0;
+    let _jbTimer = null;
+
+    async function toggleJarvisVoice() {
       const mic = document.getElementById('jbMic');
       if (_jbRecording) {
-        try { stopSpeechRecognition('jarvis'); } catch (e) {}
+        // ---- 停止 ----
         _jbRecording = false;
+        clearInterval(_jbTimer);
+        try { if (_jbRecorder && _jbRecorder.state !== 'inactive') _jbRecorder.stop(); } catch (e) {}
+        if (_jbRecorder && _jbRecorder.stream) { try { _jbRecorder.stream.getTracks().forEach(t => t.stop()); } catch (e) {} }
+        try { stopSpeechRecognition('jarvis'); } catch (e) {}
+        const hud = document.getElementById('wechatVoiceHud');
+        if (hud) hud.classList.remove('active');
         if (mic) mic.classList.remove('recording');
-        toast('已停止录音');
-      } else {
-        const ok = startSpeechRecognition('jarvis');
-        if (ok !== false) {
-          _jbRecording = true;
-          if (mic) mic.classList.add('recording');
-          toast('在听…说完再点一下结束');
-        }
+        const sec = Math.max(1, Math.round((Date.now() - _jbStartTs) / 1000));
+        // 录音文件放进待发送区（这样点发送会上传成语音文件）
+        setTimeout(() => {
+          if (_jbChunks.length) {
+            const blob = new Blob(_jbChunks, { type: 'audio/webm' });
+            blob.name = '语音_' + sec + '秒.webm';
+            if (!Array.isArray(selectedFilesMap['jarvis'])) selectedFilesMap['jarvis'] = [];
+            selectedFilesMap['jarvis'].push(blob);
+            renderJarvisFiles();
+          }
+          _jbChunks = [];
+          const txt = (document.getElementById('jarvisInput') || {}).value.trim();
+          jbPush('已录 ' + sec + ' 秒' + (txt ? '，转文字了' : '') + '。点右侧发送就上传。', 'bot');
+        }, 120);
+        return;
+      }
+      // ---- 开始 ----
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        _jbChunks = [];
+        _jbRecorder = new MediaRecorder(stream);
+        _jbRecorder.ondataavailable = e => { if (e.data.size > 0) _jbChunks.push(e.data); };
+        _jbRecorder.start();
+        _jbStartTs = Date.now();
+        _jbRecording = true;
+        if (mic) mic.classList.add('recording');
+        // HUD + 计时
+        const hud = document.getElementById('wechatVoiceHud');
+        if (hud) hud.classList.add('active');
+        const timerEl = document.getElementById('hudTimer');
+        clearInterval(_jbTimer);
+        _jbTimer = setInterval(() => {
+          const sec = Math.floor((Date.now() - _jbStartTs) / 1000);
+          if (timerEl) timerEl.innerText = Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60);
+        }, 300);
+        // 同时跑语音识别，实时转文字
+        startSpeechRecognition('jarvis');
+        jbPush('正在录音…说完再点一下麦克风停止', 'bot');
+      } catch (err) {
+        _jbRecording = false;
+        toast('麦克风没打开：' + (err.message || '请允许麦克风权限'));
       }
     }
 
     /* 附件芯片：显示已选的图片/文件，可单个移除 */
+    /* 收件箱最近上传列表：让用户知道传的东西在哪 */
+    async function loadInboxRecent() {
+      const box = document.getElementById('inboxRecentList');
+      if (!box) return;
+      box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">加载中…</div>';
+      try {
+        const r = await fetch('/api/recent?limit=20', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } });
+        const d = await r.json();
+        const recs = (d.ok && Array.isArray(d.records)) ? d.records : [];
+        if (!recs.length) { box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">还没有上传过东西</div>'; return; }
+        box.innerHTML = recs.map(rec => {
+          const files = Array.isArray(rec.files) ? rec.files : [];
+          const imgN = files.filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f.path || f)).length;
+          const audN = files.filter(f => /\.(webm|mp3|wav)$/i.test(f.path || f)).length;
+          const badges = [];
+          if (imgN) badges.push('📷 ' + imgN + '图');
+          if (audN) badges.push('🎤 语音');
+          const txt = (rec.original_text || '').trim();
+          const time = rec.received_at ? rec.received_at.substring(5, 16).replace('T', ' ') : '';
+          return '<div onclick="openNoteDetailModal(\'' + rec.id + '\')" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-tertiary);border-radius:10px;cursor:pointer;">'
+            + '<div style="flex:1;min-width:0;">'
+            +   '<div style="font-size:13px;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (txt || (badges.join(' ') || '多媒体原件')) + '</div>'
+            +   '<div style="font-size:12px;color:var(--text-muted);margin-top:3px;">' + time + (rec.route ? ' · 在「' + rec.route + '」' : '') + '</div>'
+            + '</div>'
+            + (badges.length ? '<span style="font-size:12px;color:var(--primary-color);white-space:nowrap;">' + badges.join(' ') + '</span>' : '')
+            + '</div>';
+        }).join('');
+      } catch (e) {
+        box.innerHTML = '<div style="color:var(--danger-color);font-size:12px;">加载失败：' + e.message + '</div>';
+      }
+    }
+
     function renderJarvisFiles() {
       const box = document.getElementById('jarvisFiles');
       if (!box) return;
@@ -3441,7 +3531,8 @@
       const btn = document.getElementById('jarvisSendBtn');
       if (!inp || _jarvisBusy) return;
       const msg = inp.value.trim();
-      if (!msg) return;
+      const _hasFiles = Array.isArray(selectedFilesMap['jarvis']) && selectedFilesMap['jarvis'].length > 0;
+      if (!msg && !_hasFiles) return;   // 只有录音/照片没有文字也能发
       _jarvisBusy = true;
       if (btn) btn.disabled = true;
       inp.value = '';
@@ -3568,6 +3659,7 @@
     /* 视图导航 */
     function switchNav(key) {
       if (key === 'sett') { setTimeout(loadPushConfigIntoUI, 100); setTimeout(loadNewsCatsIntoUI, 120); if (typeof fillAboutVersion === 'function') fillAboutVersion(); }
+      if (key === 'inbox') { setTimeout(loadInboxRecent, 80); }
       const sections = ['dash', 'inbox', 'money', 'proj', 'ideas', 'sett', 'remind', 'mine'];
       sections.forEach(s => {
         const el = document.getElementById('section-' + s);
@@ -6854,6 +6946,7 @@
       </div>
       <div class="hud-text">正在录音</div>
       <div class="hud-timer" id="hudTimer">0:01</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.62);margin-top:2px;">再点一下麦克风停止</div>
     </div>
   </div>
 

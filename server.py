@@ -1880,7 +1880,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.35"
+    server_version = "PersonalSecretary/0.9.36"
 
     def log_message(self, fmt, *args):
         return
@@ -2047,7 +2047,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.35", "capture": "L0",
+                    "version": "0.9.36", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2156,7 +2156,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.35",
+                    "version": "0.9.36",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
