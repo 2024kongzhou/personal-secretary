@@ -1669,7 +1669,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.23"
+    server_version = "PersonalSecretary/0.9.25"
 
     def log_message(self, fmt, *args):
         return
@@ -1836,7 +1836,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.23", "capture": "L0",
+                    "version": "0.9.25", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -1943,7 +1943,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.23",
+                    "version": "0.9.25",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2112,6 +2112,29 @@ class Handler(BaseHTTPRequestHandler):
                 if any(w in msg for w in cmd_words):
                     is_ask = False
 
+                # ---- 用户在回答我的反问：把补充说明合并后重新判断 ----
+                pending = (body.get("pending_record") or "").strip()
+                if pending:
+                    rpath, rec = find_record(pending)
+                    if rec:
+                        merged = (rec.get("original_text") or "") + "  【补充说明】" + msg
+                        rec["original_text"] = merged
+                        rec["route"] = "inbox"
+                        rec.pop("review", None)
+                        if rpath is not None:
+                            rpath.write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding="utf-8")
+                        rec = analyze(rec)
+                        status, target = auto_file_record(rec, rpath=rpath)
+                        if status == "filed":
+                            reply = "明白了，记到「%s」了。" % target
+                        else:
+                            reply = "还是没看准。你说的是要记账、记工地，还是留作备忘？"
+                        return self.send_json(200, {"ok": True, "intent": "record", "reply": reply,
+                                                    "target": target, "status": status,
+                                                    "need_ask": status != "filed", "pending_record": rec.get("id")})
+                    return self.send_json(200, {"ok": True, "intent": "record",
+                                                "reply": "那条我找不到了，你再发一次吧。"})
+
                 if is_ask:
                     ai_cfg = cfg.get("ai", {})
                     if not (ai_cfg.get("enabled") and ai_cfg.get("key")):
@@ -2144,10 +2167,13 @@ class Handler(BaseHTTPRequestHandler):
                 status, target = auto_file_record(rec, rpath=rpath)
                 if status == "filed":
                     reply = "记到「%s」了。" % target
+                    need_ask = False
                 else:
-                    reply = "先存进收件箱了，我还没判准该归哪儿。"
+                    reply = "这个我没看准——是哪个工地的？还是记账，或者先留个备忘？"
+                    need_ask = True
                 return self.send_json(200, {"ok": True, "intent": "record", "reply": reply,
-                                            "target": target, "status": status, "record_id": rec.get("id")})
+                                            "target": target, "status": status,
+                                            "need_ask": need_ask, "pending_record": rec.get("id")})
             except Exception as e:
                 logger.error(f"jarvis 失败: {e}")
                 return self.send_json(500, {"ok": False, "error": str(e)})

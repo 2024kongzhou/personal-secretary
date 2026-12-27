@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.12.0-jarvis';
+const CACHE_NAME = 'xiaoya-v2.13.3-jarvis-bar';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
