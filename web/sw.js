@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.24.1-upload-ux';
+const CACHE_NAME = 'xiaoya-v2.25.0-rem-priority';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

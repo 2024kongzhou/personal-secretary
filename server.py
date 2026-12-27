@@ -1800,6 +1800,43 @@ def _push_send(title, body):
         return (False, f"推送失败: {e}")
 
 
+def _next_repeat(it):
+    """根据 repeat 规则算出下一次待办（daily/weekly/monthly），due_time 顺延。"""
+    rep = it.get("repeat")
+    due = (it.get("due_time") or "").strip()
+    if rep in (None, "", "none") or not due:
+        return None
+    try:
+        base = datetime.strptime(due.replace(" ", "T")[:16], "%Y-%m-%dT%H:%M")
+    except Exception:
+        return None
+    if rep == "daily":
+        nxt = base + timedelta(days=1)
+    elif rep == "weekly":
+        nxt = base + timedelta(days=7)
+    elif rep == "monthly":
+        # 月份顺延，日数超界则用当月最后一天
+        y, m = base.year, base.month + 1
+        if m > 12:
+            y, m = y + 1, 1
+        import calendar
+        d = min(base.day, calendar.monthrange(y, m)[1])
+        nxt = base.replace(year=y, month=m, day=d)
+    else:
+        return None
+    return {
+        "id": f"rem-{now_stamp()}-{uuid.uuid4().hex[:6]}",
+        "content": it.get("content", ""),
+        "due_time": nxt.strftime("%Y-%m-%dT%H:%M"),
+        "category": it.get("category", "待办"),
+        "priority": it.get("priority", "normal"),
+        "repeat": rep,
+        "done": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "repeat_of": it.get("id", ""),
+    }
+
+
 def _reminder_watcher():
     """后台线程：每60秒检查到期未完成提醒，到点推送（服务端推送，不依赖浏览器开着）。"""
     notified = set()
@@ -1880,7 +1917,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.36"
+    server_version = "PersonalSecretary/0.9.37"
 
     def log_message(self, fmt, *args):
         return
@@ -2047,7 +2084,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.36", "capture": "L0",
+                    "version": "0.9.37", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2129,7 +2166,8 @@ class Handler(BaseHTTPRequestHandler):
 
             if path == "/api/reminders":
                 items = load_reminders()
-                items.sort(key=lambda x: (x.get("done", False), x.get("due_time", "") or "9999"))
+                _prio = {"high": 0, "normal": 1, "low": 2}
+                items.sort(key=lambda x: (x.get("done", False), _prio.get(x.get("priority", "normal"), 1), x.get("due_time", "") or "9999"))
                 return self.send_json(200, {"ok": True, "reminders": items})
 
             if path == "/api/recent":
@@ -2156,7 +2194,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.36",
+                    "version": "0.9.37",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2488,11 +2526,19 @@ class Handler(BaseHTTPRequestHandler):
                         content = (body.get("content") or "").strip()
                         if not content:
                             return self.send_json(400, {"ok": False, "error": "内容不能为空"})
+                        prio = (body.get("priority") or "normal").strip()
+                        if prio not in ("high", "normal", "low"):
+                            prio = "normal"
+                        rep = (body.get("repeat") or "none").strip()
+                        if rep not in ("none", "daily", "weekly", "monthly"):
+                            rep = "none"
                         new_item = {
                             "id": f"rem-{now_stamp()}-{uuid.uuid4().hex[:6]}",
                             "content": content,
                             "due_time": body.get("due_time", ""),
                             "category": body.get("category", "待办"),
+                            "priority": prio,
+                            "repeat": rep,
                             "done": False,
                             "created_at": datetime.now(timezone.utc).isoformat()
                         }
@@ -2503,11 +2549,19 @@ class Handler(BaseHTTPRequestHandler):
                     
                     elif action == "toggle":
                         rem_id = body.get("id")
+                        hit = None
                         for it in items:
                             if it.get("id") == rem_id:
+                                hit = it
                                 it["done"] = not it.get("done", False)
                                 it["completed_at"] = datetime.now(timezone.utc).isoformat() if it["done"] else None
                                 break
+                        # 重复任务：标记完成时生成下一次（原任务保留为已完成）
+                        if hit and hit.get("done") and hit.get("repeat") not in (None, "", "none"):
+                            nxt = _next_repeat(hit)
+                            if nxt:
+                                items.insert(0, nxt)
+                                logger.info(f"重复任务已排期: {nxt['id']} due={nxt.get('due_time')}")
                         save_reminders(items)
                         return self.send_json(200, {"ok": True, "reminders": items})
                     
