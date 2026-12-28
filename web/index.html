@@ -3526,11 +3526,10 @@
             if (p.blob) fd.append(p.k, p.blob, p.name || 'attachment');
             else fd.append(p.k, p.val);
           }
-          const res = await fetch('/api/capture', {
-            method: 'POST',
-            headers: { 'X-Secretary-Route': it.route, 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
-            body: fd
-          });
+          if (it.route && !fd.has('route')) fd.append('route', it.route);
+          const hdr = { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') };
+          if (it.route && /^[\x20-\x7e]*$/.test(it.route)) hdr['X-Secretary-Route'] = it.route;
+          const res = await fetch('/api/capture', { method: 'POST', headers: hdr, body: fd });
           if (res.ok) { await _oqDel(it.id); } else { break; }
         } catch (e) { break; }
       }
@@ -3542,9 +3541,13 @@
 
     /* 统一的上传入口：失败就进离线队列 */
     async function captureWithQueue(fd, route, headers) {
+      // 中文路由名（随想/项目名）不能放进 HTTP 头（头只允许 ISO-8859-1），改放表单字段
+      try { if (route && !fd.has('route')) fd.append('route', route); } catch (e) {}
+      const safeHeaders = Object.assign({}, headers || {});
+      if (route && /^[\x20-\x7e]*$/.test(route)) safeHeaders['X-Secretary-Route'] = route;
       try {
         const res = await safeFetchWithRetry('/api/capture', {
-          method: 'POST', headers: Object.assign({ 'X-Secretary-Route': route }, headers || {}), body: fd
+          method: 'POST', headers: safeHeaders, body: fd
         }, 2, 25000);
         return await res.json();
       } catch (e) {

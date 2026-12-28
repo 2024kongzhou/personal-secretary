@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.30.1-offline';
+const CACHE_NAME = 'xiaoya-v2.31.0-routeheader';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

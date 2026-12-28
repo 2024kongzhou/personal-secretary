@@ -4,6 +4,20 @@
 
 ---
 
+## [v0.9.43] - 2026-12-28
+### 修复 (Fixed) —— 中文路由名导致上传静默失败（真 bug，用户反馈「很多功能不能用」）
+**根因**：`X-Secretary-Route` 请求头里放了中文路由名（`随想`、中文项目名如 `中海日立`）。HTTP 头只允许 ISO-8859-1 字符，浏览器 `fetch` 直接抛
+`TypeError: Failed to read the 'headers' property from 'RequestInit': String contains non ISO-8859-1 code point`。
+这个异常被离线队列的 `catch` 吞掉，变成「网络不通，已存本地」——于是**随想、中文项目名的记录一条也存不进去**，页面还显示「已沉淀为一条 Memo」。
+（英文路由 `inbox` / `accounting` 不受影响，所以记账和收件箱一直是好的——这也是为什么问题一直没被发现。）
+
+### 修复
+- `captureWithQueue()`：把 route 放进 **FormData 表单字段**（服务端本来就优先读表单 `route`），请求头只对纯 ASCII 路由保留
+- `_oqFlush()`：同样处理（队列里存的中文路由补传时也不能放头里）
+### 实测
+- 修复前：`fetch('/api/capture', headers:{'X-Secretary-Route':'随想'})` → TypeError
+- 修复后：随想、项目（中海日立）提交成功，列表即时出现；之前排队积压的 4 条也自动补传
+
 ## [v0.9.42] - 2026-12-28
 ### 新增 (Added) —— 离线队列（断网不丢数据）
 工地信号差，之前断网时捕获的内容直接失败丢失。现在：
