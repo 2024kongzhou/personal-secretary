@@ -4,6 +4,16 @@
 
 ---
 
+## [v0.1.04] - 2026-12-28
+### 修复 (Fixed) —— 详情弹层两处问题
+- **「编辑」按钮显示原始 SVG 代码**：`renderModalState()` 里用 `innerText = '<svg…>'` 写图标，浏览器当成纯文本渲染 → 改为 `innerHTML`（共 4 处：编辑/预览/锁/眼睛图标）
+- **照片/视频打不开（裂图）**：`/api/files/*` 只认 `Authorization` 头，而 `<img>`/`<video>`/`<audio>` 标签带不了头 → 后端允许 `/api/files/` 前缀用 `?token=` 查询串（与 `/api/camera/` 同样处理，其他接口仍强制 Bearer）；前端新增 `fileUrl()` 助手，所有媒体地址自动带 token
+
+### 实测
+- 照片记录 `20261228-052651-d9c876aa`：`<img>` naturalWidth 640×480，缩略图正常显示
+- 视频记录 `20261228-053204-657395d2`：`<video>` readyState=4，duration 1.2s，可播放
+- 详情弹层「编辑」按钮正常显示铅笔图标 + 文字，无 SVG 源码
+
 ## [v0.1.03] - 2026-12-28
 ### 新增 (Added) —— 摄像头拍照 / 拍视频
 - `camera_service.py`：`POST /record/start`、`POST /record/stop`、`GET /record/status`；从自己的 MJPEG 流用 ffmpeg 录 H.264 mp4（`-crf 28 -preset ultrafast`，单段最长 120 秒），落盘 `data/camera/rec_<时间>.mp4`；停止发 SIGINT 让 ffmpeg 正常收尾 moov，时长用 ffprobe 取真实值

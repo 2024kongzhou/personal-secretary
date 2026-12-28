@@ -3160,10 +3160,10 @@
       const input = document.getElementById(inputId);
       if (input.type === 'password') {
         input.type = 'text';
-        btn.innerText = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
       } else {
         input.type = 'password';
-        btn.innerText = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
       }
     }
 
@@ -5177,7 +5177,7 @@
 
       if (!isModalEditMode) {
         // 查看模式 (Note View)
-        editBtn.innerText = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> 编辑';
+        editBtn.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> 编辑';
         saveBtn.classList.add('hidden');
         viewArea.classList.remove('hidden');
         editArea.classList.add('hidden');
@@ -5253,10 +5253,10 @@
               <div style="background:var(--bg-tertiary);padding:14px;border-radius:var(--radius-md);border:1px solid var(--border-color);margin-top:12px;">
                 <div style="font-weight:700;font-size:12px;margin-bottom:8px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 原始语音录音 (${audioFiles.length} 条):</div>
                 ${audioFiles.map(af => `
-                  <audio controls src="/api/files/${af.path}" style="width:100%;height:36px;margin-bottom:6px;"></audio>
+                  <audio controls src="${fileUrl(af.path)}" style="width:100%;height:36px;margin-bottom:6px;"></audio>
                   <div style="margin-bottom:8px;font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
                     <span>文件: ${af.name || af.path}</span>
-                    <a href="/api/files/${af.path}" target="_blank" style="color:var(--primary-color);font-weight:600;text-decoration:none;">下载音频</a>
+                    <a href="${fileUrl(af.path)}" target="_blank" style="color:var(--primary-color);font-weight:600;text-decoration:none;">下载音频</a>
                   </div>
                 `).join('')}
                 ${transcriptHtml}
@@ -5269,10 +5269,10 @@
               <div style="background:var(--bg-tertiary);padding:14px;border-radius:var(--radius-md);border:1px solid var(--border-color);margin-top:12px;">
                 <div style="font-weight:700;font-size:12px;margin-bottom:8px;">摄像头录像 (${videoFiles.length} 段):</div>
                 ${videoFiles.map(v => `
-                  <video controls playsinline preload="metadata" src="/api/files/${v.path}" style="width:100%;border-radius:8px;margin-bottom:8px;background:#000;"></video>
+                  <video controls playsinline preload="metadata" src="${fileUrl(v.path)}" style="width:100%;border-radius:8px;margin-bottom:8px;background:#000;"></video>
                   <div style="margin-bottom:8px;font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
                     <span>${v.name || v.path}</span>
-                    <a href="/api/files/${v.path}" target="_blank" style="color:var(--primary-color);font-weight:600;text-decoration:none;">下载视频</a>
+                    <a href="${fileUrl(v.path)}" target="_blank" style="color:var(--primary-color);font-weight:600;text-decoration:none;">下载视频</a>
                   </div>`).join('')}
               </div>
             `);
@@ -5285,11 +5285,11 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(110px, 1fr));gap:8px;">
                   ${imgFiles.map(im => `
                     <div style="border-radius:6px;overflow:hidden;border:1px solid var(--border-color);position:relative;background:#000;">
-                      <a href="/api/files/${im.path}" target="_blank" style="display:block;padding-top:100%;position:relative;">
-                        <img src="/api/files/${im.path}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" alt="原图" loading="lazy">
+                      <a href="${fileUrl(im.path)}" target="_blank" style="display:block;padding-top:100%;position:relative;">
+                        <img src="${fileUrl(im.path)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" alt="原图" loading="lazy">
                       </a>
                       <div style="padding:4px 6px;background:var(--bg-primary);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;">
-                        <a href="/api/files/${im.path}" target="_blank" style="color:var(--text-primary);text-decoration:none;">${im.name || '原图'}</a>
+                        <a href="${fileUrl(im.path)}" target="_blank" style="color:var(--text-primary);text-decoration:none;">${im.name || '原图'}</a>
                       </div>
                     </div>
                   `).join('')}
@@ -5303,7 +5303,7 @@
               <div style="background:var(--bg-tertiary);padding:14px;border-radius:var(--radius-md);border:1px solid var(--border-color);margin-top:12px;">
                 <div style="font-weight:700;font-size:12px;margin-bottom:8px;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg> 其它附件 (${otherFiles.length} 个):</div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                  ${otherFiles.map(of => `<a href="/api/files/${of.path}" target="_blank" class="btn-pill">下载: ${of.name || of.path}</a>`).join('')}
+                  ${otherFiles.map(of => `<a href="${fileUrl(of.path)}" target="_blank" class="btn-pill">下载: ${of.name || of.path}</a>`).join('')}
                 </div>
               </div>
             `);
@@ -5315,7 +5315,7 @@
 
       } else {
         // 编辑模式 (Note Edit)
-        editBtn.innerText = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> 预览';
+        editBtn.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> 预览';
         saveBtn.classList.remove('hidden');
         viewArea.classList.add('hidden');
         editArea.classList.remove('hidden');
@@ -6754,17 +6754,17 @@
           <div style="margin:10px 0;background:var(--bg-tertiary);border-radius:var(--radius-md);padding:8px 10px;border:1px solid var(--border-color);">
             <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;display:flex;justify-content:space-between;">
               <span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg> 录音原件</span>
-              <a href="/api/files/${r.raw_file}" download target="_blank" style="color:var(--primary-color);font-weight:600;text-decoration:none;">下载</a>
+              <a href="${fileUrl(r.raw_file)}" download target="_blank" style="color:var(--primary-color);font-weight:600;text-decoration:none;">下载</a>
             </div>
-            <audio controls src="/api/files/${r.raw_file}" style="width:100%;height:32px;"></audio>
+            <audio controls src="${fileUrl(r.raw_file)}" style="width:100%;height:32px;"></audio>
             ${autoTextHtml}
           </div>
         `;
       } else if (kind === 'image') {
         mediaPreview = `
           <div style="margin:10px 0;text-align:center;background:var(--bg-tertiary);padding:6px;border-radius:var(--radius-md);border:1px solid var(--border-color);">
-            <a href="/api/files/${r.raw_file}" target="_blank">
-              <img src="/api/files/${r.raw_file}" style="max-height:120px;max-width:100%;border-radius:6px;object-fit:cover;" alt="图片">
+            <a href="${fileUrl(r.raw_file)}" target="_blank">
+              <img src="${fileUrl(r.raw_file)}" style="max-height:120px;max-width:100%;border-radius:6px;object-fit:cover;" alt="图片">
             </a>
           </div>
         `;
@@ -7302,6 +7302,10 @@
       };
 
       // ---- USB 摄像头：实时画面弹层 ----
+      window.fileUrl = function(p){
+        const tok = localStorage.getItem('xiaoya_token') || '';
+        return '/api/files/' + p + (tok ? ('?token=' + encodeURIComponent(tok)) : '');
+      };
       window.openCameraLive = function(){
         const tok = localStorage.getItem('xiaoya_token') || '';
         let ov = document.getElementById('camOverlay');

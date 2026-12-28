@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.43.0-camrec';
+const CACHE_NAME = 'xiaoya-v2.44.0-fixtoken';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

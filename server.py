@@ -1819,8 +1819,9 @@ class Handler(BaseHTTPRequestHandler):
         if auth_header.startswith("Bearer "):
             token = auth_header[7:]
             return hmac.compare_digest(token, AUTH_TOKEN)
-        # 摄像头：<img> 加载流/抓帧带不了 Authorization 头，允许 ?token= 查询串（仅这两个路径）
-        if path.startswith("/api/camera/"):
+        # 摄像头 / 文件：<img>、<video>、<audio> 加载媒体带不了 Authorization 头，
+        # 允许 ?token= 查询串（仅限这两个前缀，其他接口仍强制 Bearer）
+        if path.startswith("/api/camera/") or path.startswith("/api/files/"):
             tk = (parse_qs(urlparse(self.path).query).get("token") or [""])[0]
             if tk:
                 return hmac.compare_digest(tk, AUTH_TOKEN)
@@ -2142,7 +2143,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.03", "capture": "L0",
+                    "version": "0.1.04", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2244,7 +2245,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.03",
+                    "version": "0.1.04",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
