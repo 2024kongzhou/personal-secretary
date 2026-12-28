@@ -349,10 +349,14 @@ input[type=range]{width:100%;accent-color:var(--primary)}
 
     <section class="view" id="view-settings">
       <div class="sec-title" style="margin-top:6px">设置</div>
+      <div class="card" style="margin-top:14px;display:flex;align-items:center;gap:10px">
+        <div style="flex:1"><b>设置修改</b><small id="setDirtyHint">改动后点「保存」立即生效</small></div>
+        <button class="btn" id="btnSaveSettings" style="flex:none">保存</button>
+      </div>
       <div class="card">
         <div class="field"><label>当前项目名（新建照片自动归入）</label><input type="text" id="setProject" placeholder="例如：保利心语 3栋 1202"></div>
         <div class="row" style="padding-bottom:0"><div><b>尺寸默认单位</b><small>未校准时标注的提示单位</small></div>
-          <select id="setUnit" style="border:1px solid var(--border);border-radius:9px;padding:7px"><option value="mm">mm 毫米</option><option value="cm">cm 厘米</option></select></div>
+          <select id="setUnit" style="border:1px solid var(--border);border-radius:9px;padding:7px"><option value="mm">mm 毫米</option><option value="cm">cm 厘米</option><option value="m">m 米</option></select></div>
       </div>
       <div class="card" style="margin-top:14px">
         <div class="sec-title" style="margin:0 0 10px">存储位置</div>
@@ -637,14 +641,20 @@ input[type=range]{width:100%;accent-color:var(--primary)}
       inp.onkeydown=e=>{ if(e.key==='Enter') done(inp.value.trim()); };
     });
   }
+  function curUnit(){ const u=settings&&settings.unit; return (u==='m'||u==='cm')?u:'mm'; }
+  function unitF(){ const u=curUnit(); return u==='m'?1000:(u==='cm'?10:1); }
+  function mmToUnitStr(mm){ const u=curUnit(); if(u==='m') return String(+(mm/1000).toFixed(2)); if(u==='cm') return String(+(mm/10).toFixed(1)); return String(Math.round(mm)); }
+  function fmtMmRaw(mm){ const u=curUnit(); if(u==='m') return (mm/1000).toFixed(3); if(u==='cm') return (mm/10).toFixed(2); return mm.toFixed(2); }
   function askDim(defVal='',defNote=''){
     return new Promise(resolve=>{
-      const quick=[['门宽','900'],['窗宽','1500'],['门高','2100'],['层高','2800'],['柜深','600']];
-      showModal('<h3>输入实际尺寸</h3><input type="number" id="mVal" placeholder="实际尺寸（mm）">'+
-        '<div class="quick-vals">'+quick.map(q=>'<button type="button" data-v="'+q[1]+'">'+q[0]+' '+q[1]+'</button>').join('')+'</div>'+
+      const u=curUnit();
+      const quick=[['门宽',900],['窗宽',1500],['门高',2100],['层高',2800],['柜深',600]];
+      showModal('<h3>输入实际尺寸</h3><input type="number" step="any" id="mVal" placeholder="实际尺寸（'+u+'）">'+
+        '<div class="quick-vals">'+quick.map(q=>'<button type="button" data-v="'+mmToUnitStr(q[1])+'">'+q[0]+' '+mmToUnitStr(q[1])+u+'</button>').join('')+'</div>'+
         '<input type="text" id="mNote" placeholder="文本备注（可选，如门窗高度、插座位置）">'+
         '<div class="modal-actions"><button class="btn gray" id="mCancel">取消</button><button class="btn" id="mOk">确定</button></div>');
-      $('mVal').value=defVal; $('mNote').value=defNote;
+      const dv=(defVal!==''&&defVal!=null&&!isNaN(Number(defVal)))?mmToUnitStr(Number(defVal)):'';
+      $('mVal').value=dv; $('mNote').value=defNote;
       setTimeout(()=>{ const el=$('mVal'); if(el) el.focus(); },80);
       document.querySelectorAll('.quick-vals button').forEach(b=>b.onclick=()=>{ $('mVal').value=b.dataset.v; });
       const done=v=>{ closeModal(); resolve(v); };
@@ -766,7 +776,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
   function updateStatus(){
     const m=mmPerPx();
     $('edCalStatus').innerHTML = m
-      ? '<span class="cal-on">已校准 · 1px ≈ '+m.toFixed(2)+' mm</span>'
+      ? '<span class="cal-on">已校准 · 1px ≈ '+fmtMmRaw(m)+curUnit()+'</span>'
       : '未校准：尺寸需手动输入';
     $('edAnnCount').textContent=(cur?cur.annotations.length:0)+' 处标注';
     $('edRedo').style.opacity=redoStack.length?1:.45;
@@ -956,8 +966,8 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     if(!draft) return;
     const m=mmPerPx();
     if(draft.type==='dim'||draft.type==='cal'||draft.type==='arrow'){
-      const live = (draft.type==='dim'&&m) ? String(Math.round(draftLen(draft)*m)) : '';
-      drawAnn(Object.assign({},draft,{type:draft.type==='arrow'?'arrow':'dim',value:live,unit:'mm',
+      const live = (draft.type==='dim'&&m) ? mmToUnitStr(draftLen(draft)*m) : '';
+      drawAnn(Object.assign({},draft,{type:draft.type==='arrow'?'arrow':'dim',value:live,unit:curUnit(),
         color:draft.type==='cal'?'#2e7d32':(draft.type==='arrow'?'#1565c0':'#d6453c')}),false);
     }else drawAnn(draft,false);
   }
@@ -967,7 +977,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     ctx.save(); ctx.setLineDash([10*k,7*k]); ctx.strokeStyle='#2e7d32'; ctx.lineWidth=3*k;
     ctx.beginPath(); ctx.moveTo(c.x1*W,c.y1*W); ctx.lineTo(c.x2*W,c.y2*W); ctx.stroke(); ctx.setLineDash([]);
     ctx.font='bold '+Math.round(20*k)+'px sans-serif';
-    const label='校准 '+c.mm+'mm', bw=ctx.measureText(label).width+12*k;
+    const label='校准 '+mmToUnitStr(c.mm)+curUnit(), bw=ctx.measureText(label).width+12*k;
     ctx.fillStyle='rgba(255,255,255,.94)'; roundRect(c.x1*W+4*k,c.y1*W-34*k,bw,28*k,5*k); ctx.fill();
     ctx.fillStyle='#2e7d32'; ctx.textBaseline='top'; ctx.fillText(label,c.x1*W+10*k,c.y1*W-31*k);
     ctx.restore();
@@ -1351,7 +1361,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
       const seg={type:'dim',x1:chainAnchor.x,y1:chainAnchor.y,x2:p.x,y2:p.y};
       const m=mmPerPx(), guess=m?String(Math.round(draftLen(seg)*m)):'';
       askDim(guess).then(res=>{
-        if(res&&res.value){ seg.value=res.value; seg.note=res.note; seg.unit='mm'; seg.color=drawColor;
+        if(res&&res.value){ seg.value=res.value; seg.note=res.note; seg.unit=curUnit(); seg.color=drawColor;
           mutate(()=>cur.annotations.push(seg)); chainAnchor={x:p.x,y:p.y}; render(); }
       });
       return;
@@ -1397,16 +1407,17 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     const d=draft; draft=null;
     if(d.type==='cal'){
       if(draftLen(d)<canvas.width*0.015){ render(); return; }
-      const mm=await askText('这条参照线的真实长度（mm）','1000','number');
+      const cu=curUnit();
+      const mm=await askText('这条参照线的真实长度（'+cu+'）',mmToUnitStr(1000),'number');
       if(mm&&Number(mm)>0){
-        cur.calibration={x1:d.x1,y1:d.y1,x2:d.x2,y2:d.y2,mm:Number(mm)};
+        cur.calibration={x1:d.x1,y1:d.y1,x2:d.x2,y2:d.y2,mm:Number(mm)*unitF()};
         toast('校准完成，之后画尺寸将自动换算');
       }
     }else if(d.type==='dim'){
       if(draftLen(d)<canvas.width*0.015){ render(); return; }
       const m=mmPerPx(), guess=m?String(Math.round(draftLen(d)*m)):'';
       const res=await askDim(guess);
-      if(res&&res.value){ d.value=res.value; d.note=res.note; d.unit='mm'; d.color=drawColor; mutate(()=>cur.annotations.push(d)); }
+      if(res&&res.value){ d.value=res.value; d.note=res.note; d.unit=curUnit(); d.color=drawColor; mutate(()=>cur.annotations.push(d)); }
     }else if(d.type==='rect'){
       const w=Math.abs(d.x2-d.x1), h=Math.abs(d.y2-d.y1);
       if(w<0.015||h<0.015){ render(); return; }
@@ -1449,8 +1460,9 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     if(selected<0) return;
     const a=cur.annotations[selected], idx=selected;
     if(a.type==='dim'){
-      const res=await askDim(a.value||'',a.note||'');
-      if(res&&res.value) mutate(()=>{ cur.annotations[idx].value=res.value; cur.annotations[idx].note=res.note; cur.annotations[idx].unit='mm'; });
+      const amm=(a.unit==='m'?1000:a.unit==='cm'?10:1)*Number(a.value||0);
+      const res=await askDim((a.value!==''&&!isNaN(amm))?String(amm):'',a.note||'');
+      if(res&&res.value) mutate(()=>{ cur.annotations[idx].value=res.value; cur.annotations[idx].note=res.note; cur.annotations[idx].unit=curUnit(); });
     }else if(a.type==='text'){
       const v=await askText('修改文字',a.text||'','text',ROOM_TAGS);
       if(v!=null&&v!=='') mutate(()=>{ cur.annotations[idx].text=v; });
@@ -1699,6 +1711,28 @@ input[type=range]{width:100%;accent-color:var(--primary)}
       renderNasChips(nasFoldersCache);
     }).catch(()=>{});
   }
+  function markSettingsDirty(){
+    const b=$('btnSaveSettings'); if(!b) return;
+    b.textContent='保存*';
+    const h=$('setDirtyHint'); if(h) h.textContent='有未保存的修改';
+  }
+  (function(){
+    const v=$('view-settings'); if(!v) return;
+    v.addEventListener('input', markSettingsDirty, true);
+    v.addEventListener('change', markSettingsDirty, true);
+  })();
+  function saveAllSettings(){
+    saveSettings();
+    try{ syncSettings(); }catch(e){}
+    try{ drawWmPreview(); }catch(e){}
+    try{ drawRuler(); }catch(e){}
+    try{ syncStorageUI(); }catch(e){}
+    const b=$('btnSaveSettings'); if(b) b.textContent='保存';
+    const h=$('setDirtyHint'); if(h) h.textContent='已保存 · 立即生效';
+    toast('设置已保存并生效');
+    try{ if(document.getElementById('editorView').classList.contains('active')){ render(); updateStatus(); } }catch(e){}
+  }
+  $('btnSaveSettings').onclick=saveAllSettings;
   function syncSettings(){
     const wm=settings.wm;
     $('setProject').value=settings.project; $('setUnit').value=settings.unit;
