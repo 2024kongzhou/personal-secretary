@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.46.3-progress';
+const CACHE_NAME = 'xiaoya-v2.46.4-errjson';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

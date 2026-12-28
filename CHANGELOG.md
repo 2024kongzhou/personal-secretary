@@ -4,6 +4,23 @@
 
 ---
 
+## [v0.1.08] - 2026-12-28
+### 修复 (Fixed) —— 接口错误响应规范化
+- **未知 `/api/*` 路径返回 HTML 错误页**（GET 掉到静态文件 404、POST 走 `send_error(404)`）→ 现在统一返回 JSON `{"ok":false,"error":"接口不存在"}`（404）；静态资源 404 仍正常
+- **`POST /api/config` 畸形 JSON 漏出 Python 异常细节**（`Expecting property name enclosed in double quotes: line 1 column 2`）→ 与其它接口统一返回「请求体不是合法 JSON」（400）
+
+### 深度测试补充（全部实测通过）
+- 死函数扫描：105 个 onclick/oninput 调用，无未定义函数（只剩 `esc`/`getElementById` 等误报）
+- 159 个 `getElementById`：11 个 id 页面里没有，7 个是运行时创建，剩下 7 个是已删元素的遗留引用（`dashAssetFlowContainer`/`homeProjectContainer`/`liveGreetingTitle` 等），都有 `if (!el) return` 守卫，属死代码、不报错
+- 接口清单：14 个 GET 全 200（health/config/briefing/nas-health/media-audit/logs/passkeys/projects/accounts/accounting-summary/recent/reminders/backup/export）
+- AI 接口：polish / insight / review / ask（答「1条待办」）/ jarvis-brief 全部正常返回
+- 命令面板 Ctrl+K 正常弹出；设置页 AI 模型回填 `sensenova-6.8-flash-lite`、URL 正确
+- 主题切换：business 后 `--bg-secondary` #faf6ef→#f0faf5，localStorage 写入，已还原 warm
+- 拍照 action sheet 弹出（直接拍照 / 从手机相册选择 / 取消）
+- 备份状态：`最近备份 2026-12-28T03:00:14+08:00 OK: 云端上传 secretary_backup_20261228_030006.zip [2.9M]`
+- 详情弹层编辑路由：inbox → 随想，服务端 route 同步为随想（测试记录已删）
+- 错误路径：畸形 JSON→400、空体 capture→400、无 token→401、未知 API→JSON 404
+
 ## [v0.1.07] - 2026-12-28
 ### 修复 (Fixed) —— 首页 KPI「今日待办」在新设备显示 0
 - 现象：清缓存/新设备打开首页，KPI 今日待办显示 0，而今日提醒显示「已完成 0/1」

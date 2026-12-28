@@ -2143,7 +2143,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.07", "capture": "L0",
+                    "version": "0.1.08", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2246,7 +2246,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.07",
+                    "version": "0.1.08",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2282,6 +2282,9 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(data)
                     return
                 return self.send_error(404)
+
+            if path.startswith("/api/"):
+                return self.send_json(404, {"ok": False, "error": "接口不存在"})
 
             fpath = (path.lstrip("/") or "index.html")
             file = WEB_DIR / fpath
@@ -2857,6 +2860,8 @@ class Handler(BaseHTTPRequestHandler):
                     logger.info("配置已更新")
                     return self.send_json(200, {"ok": True, "message": "配置已保存生效", "config": cfg})
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(400, {"ok": False, "error": str(e)})
 
             if path == "/api/push-test":
@@ -3090,7 +3095,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {"ok": True, "message": "备份任务已启动，请稍后查看状态"})
 
             if not path.startswith("/api/capture"):
-                return self.send_error(404)
+                return self.send_json(404, {"ok": False, "error": "接口不存在"})
 
             length = int(self.headers.get("Content-Length", "0"))
             if length > MAX_BYTES:
