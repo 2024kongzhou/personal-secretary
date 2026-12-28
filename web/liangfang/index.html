@@ -355,6 +355,24 @@ input[type=range]{width:100%;accent-color:var(--primary)}
           <select id="setUnit" style="border:1px solid var(--border);border-radius:9px;padding:7px"><option value="mm">mm 毫米</option><option value="cm">cm 厘米</option></select></div>
       </div>
       <div class="card" style="margin-top:14px">
+        <div class="sec-title" style="margin:0 0 10px">存储位置</div>
+        <div class="hint" style="text-align:left;margin-bottom:10px">点「保存」时，带标注的照片存到哪里。</div>
+        <div class="field"><label>保存方式</label>
+          <select id="setStorageMode">
+            <option value="local">本地（手机相册）</option>
+            <option value="nas">云端（NAS 文件夹）</option>
+          </select>
+        </div>
+        <div class="field" id="nasFolderBox"><label>NAS 文件夹（可自主指定，支持 量房宝/滨州 多级）</label>
+          <input type="text" id="setNasFolder" list="nasFolderList" placeholder="量房宝">
+          <datalist id="nasFolderList"></datalist>
+        </div>
+        <div class="hint" id="nasFolderHint" style="text-align:left;margin-top:6px"></div>
+        <div class="field" style="margin-top:8px"><label>已有文件夹（点一下即可选择）</label>
+          <div id="nasFolderChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
         <div class="sec-title" style="margin:0 0 6px">固定水印 <span>设置一次，保存时自动叠加</span></div>
         <div class="hint" style="text-align:left;margin-bottom:10px">工作室名称、电话、二维码、拍摄时间等固定内容在这里配置；小区名、楼栋、地点随照片变化，在「保存至相册」时再填。</div>
         <div class="row"><div><b>启用固定水印</b><small>保存至相册 / 导出图片时生效</small></div>
@@ -421,21 +439,6 @@ input[type=range]{width:100%;accent-color:var(--primary)}
           <div class="wm-preview"><canvas id="wmPreviewCanvas" width="800" height="600"></canvas></div>
           <div class="hint" style="text-align:left">预览中的「示例小区」为现场水印示意，保存时替换成实际小区名</div>
         </div>
-      </div>
-      <div class="card" style="margin-top:14px">
-        <div class="sec-title" style="margin:0 0 10px">存储位置</div>
-        <div class="hint" style="text-align:left;margin-bottom:10px">点「保存」时，带标注的照片存到哪里。</div>
-        <div class="field"><label>保存方式</label>
-          <select id="setStorageMode">
-            <option value="local">本地（手机相册）</option>
-            <option value="nas">云端（NAS 文件夹）</option>
-          </select>
-        </div>
-        <div class="field" id="nasFolderBox"><label>NAS 文件夹（可自主指定，支持 量房宝/滨州 多级）</label>
-          <input type="text" id="setNasFolder" list="nasFolderList" placeholder="量房宝">
-          <datalist id="nasFolderList"></datalist>
-        </div>
-        <div class="hint" id="nasFolderHint" style="text-align:left;margin-top:6px"></div>
       </div>
       <div class="card" style="margin-top:14px">
         <div class="sec-title" style="margin:0 0 10px">数据备份</div>
@@ -1665,6 +1668,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     $('nasFolderBox').classList.toggle('hidden',!nas);
     $('nasFolderHint').classList.toggle('hidden',!nas);
     if(nas) $('nasFolderHint').textContent='将存到 NAS：liangfang/files/'+((settings.storage.folder||'量房宝'))+'/';
+    renderNasChips(nasFoldersCache);
     const b=$('edExport'); if(b) b.textContent=nas?'保存到 NAS':'保存至相册';
   }
   $('setStorageMode').onchange=()=>{
@@ -1674,11 +1678,25 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     settings.storage.folder=$('setNasFolder').value.trim().replace(/^\/+|\/+$/g,'')||'量房宝';
     $('setNasFolder').value=settings.storage.folder; saveSettings(); syncStorageUI(); toast('NAS 文件夹已保存');
   };
+  let nasFoldersCache=[];
+  function renderNasChips(list){
+    const box=$('nasFolderChips'); if(!box) return;
+    const cur=(settings.storage&&settings.storage.folder)||'量房宝';
+    box.innerHTML=(list||[]).length?(list.map(f=>'<button class="btn '+(f===cur?'':'gray ')+'sm" data-folder="'+esc(f)+'">'+esc(f)+'</button>').join('')):'<span class="hint">还没有文件夹，直接输入名字即可新建</span>';
+    box.querySelectorAll('[data-folder]').forEach(b=>b.onclick=()=>{
+      settings.storage.folder=b.dataset.folder;
+      $('setNasFolder').value=b.dataset.folder;
+      saveSettings(); syncStorageUI(); renderNasChips(nasFoldersCache);
+      toast('已选择文件夹：'+b.dataset.folder);
+    });
+  }
   function loadNasFolders(){
     const tk=lfToken(); if(!tk) return;
     fetch('/api/liangfang/folders',{headers:{'Authorization':'Bearer '+tk}}).then(r=>r.json()).then(d=>{
       const dl=$('nasFolderList'); if(!dl) return;
       dl.innerHTML=(d.folders||[]).map(f=>'<option value="'+esc(f)+'">').join('');
+      nasFoldersCache=d.folders||[];
+      renderNasChips(nasFoldersCache);
     }).catch(()=>{});
   }
   function syncSettings(){
