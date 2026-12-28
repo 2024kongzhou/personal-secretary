@@ -432,6 +432,12 @@ input[type=range]{width:100%;accent-color:var(--primary)}
         <input type="file" id="fileRestore" accept="application/json,.json" class="hidden">
       </div>
       <div class="card" style="margin-top:14px">
+        <div class="sec-title" style="margin:0 0 10px">NAS 同步</div>
+        <div class="hint" style="text-align:left;margin-bottom:10px">把本机量房记录上传到 NAS 备份。照片和标注存到服务器，换手机也不怕丢。</div>
+        <button class="btn ghost sm full" id="btnSyncNas">同步到 NAS</button>
+        <div class="hint" id="nasSyncInfo" style="text-align:left;margin-top:8px"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
         <div class="sec-title" style="margin:0 0 8px">使用说明</div>
         <div class="hint" style="text-align:left;line-height:1.9">
           1. 进入照片后，先用「校准」在图上画一条已知长度的参照线（如门宽 900mm、卷尺 1m）；<br>
@@ -1715,6 +1721,32 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     };
     fr.readAsText(f);
   };
+  // ---------- NAS 同步 ----------
+  function lfToken(){ return localStorage.getItem('xiaoya_token')||''; }
+  async function lfSyncNas(){
+    const tk=lfToken();
+    if(!tk){ toast('请先登录小雅后再同步'); return; }
+    const btn=$('btnSyncNas'); const old=btn.textContent; btn.disabled=true; btn.textContent='同步中…';
+    let ok=0, skip=0, fail=0;
+    try{
+      const r=await fetch('/api/liangfang/list',{headers:{'Authorization':'Bearer '+tk}});
+      const d=await r.json();
+      const server=new Set((d.records||[]).map(x=>x.id));
+      for(const rec of allRecords){
+        if(server.has(rec.id)){ skip++; continue; }
+        const res=await fetch('/api/liangfang/upload',{method:'POST',
+          headers:{'Authorization':'Bearer '+tk,'Content-Type':'application/json'},
+          body:JSON.stringify({id:rec.id,project:rec.project,createdAt:rec.createdAt,w:rec.w,h:rec.h,
+            annotations:rec.annotations,calibration:rec.calibration,image:rec.image,thumb:rec.thumb})});
+        const j=await res.json();
+        if(j&&j.ok) ok++; else fail++;
+      }
+      $('nasSyncInfo').textContent='本机 '+allRecords.length+' 条 · 本次上传 '+ok+' 条 · 已在 NAS '+skip+' 条'+(fail?' · 失败 '+fail+' 条':'');
+      toast(fail? ('同步完成，'+fail+' 条失败'):('已同步 '+ok+' 条到 NAS'));
+    }catch(e){ toast('同步失败：'+e.message); }
+    finally{ btn.disabled=false; btn.textContent=old; }
+  }
+  $('btnSyncNas').onclick=lfSyncNas;
   $('btnClearAll').onclick=()=>{
     showModal('<h3>清空所有本机记录？</h3><div class="hint" style="text-align:left">将删除全部 '+allRecords.length+' 条量房照片与标注，不可恢复。建议先导出备份。</div><div class="modal-actions" style="margin-top:16px"><button class="btn gray" id="mNo">取消</button><button class="btn" id="mYes">全部清空</button></div>');
     $('mNo').onclick=closeModal;

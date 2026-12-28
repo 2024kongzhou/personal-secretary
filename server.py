@@ -7,6 +7,7 @@
 - 统一异常处理
 """
 import json
+import base64
 import email
 import mimetypes
 import os
@@ -68,6 +69,12 @@ CORS_ORIGINS = {
 # 日志设置
 LOG_DIR = DATA_DIR / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
+LF_DIR = DATA_DIR / "liangfang"
+LF_REC = LF_DIR / "records"
+LF_IMG = LF_DIR / "images"
+LF_REC.mkdir(parents=True, exist_ok=True)
+LF_IMG.mkdir(parents=True, exist_ok=True)
+LF_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -1199,7 +1206,6 @@ def _img_data_url(path):
             return None
         ext = path.suffix.lower().lstrip(".")
         mime = {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "webp": "webp"}.get(ext, "jpeg")
-        import base64
         b64 = base64.b64encode(path.read_bytes()).decode()
         return f"data:image/{mime};base64,{b64}"
     except Exception:
@@ -2034,6 +2040,24 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         try:
+            if path == "/api/liangfang/list":
+                recs = []
+                for f in sorted(LF_REC.glob("*.json")):
+                    try:
+                        d = json.loads(f.read_text(encoding="utf-8"))
+                    except Exception:
+                        continue
+                    recs.append({
+                        "id": d.get("id") or f.stem,
+                        "project": d.get("project") or "",
+                        "createdAt": d.get("createdAt") or 0,
+                        "syncedAt": d.get("syncedAt") or 0,
+                        "annotations": len(d.get("annotations") or []),
+                        "hasImage": (LF_IMG / (f.stem + ".jpg")).is_file(),
+                    })
+                recs.sort(key=lambda r: r.get("createdAt") or 0, reverse=True)
+                return self.send_json(200, {"ok": True, "records": recs})
+
             if path == "/api/camera/status":
                 return self._cam_proxy_json("/status")
             if path == "/api/camera/snapshot":
@@ -2143,7 +2167,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.10", "capture": "L0",
+                    "version": "0.1.11", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2246,7 +2270,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.10",
+                    "version": "0.1.11",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2323,6 +2347,48 @@ class Handler(BaseHTTPRequestHandler):
 
         if not self.require_auth():
             return
+
+        if path == "/api/liangfang/upload":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 60 * 1024 * 1024:
+                    return self.send_json(413, {"ok": False, "error": "请求体过大或为空"})
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                rec_id = str(body.get("id") or "")
+                if not LF_ID_RE.match(rec_id):
+                    return self.send_json(400, {"ok": False, "error": "id 不合法"})
+                m = re.match(r"^data:image/(jpeg|jpg|png|webp);base64,(.+)$", str(body.get("image") or ""), re.S)
+                if not m:
+                    return self.send_json(400, {"ok": False, "error": "image 不是合法图片"})
+                raw = base64.b64decode(m.group(2))
+                if len(raw) > 12 * 1024 * 1024:
+                    return self.send_json(413, {"ok": False, "error": "图片超过 12MB"})
+                (LF_IMG / (rec_id + ".jpg")).write_bytes(raw)
+                meta = {k: body.get(k) for k in ("id", "project", "createdAt", "w", "h",
+                                                "annotations", "calibration", "thumb")}
+                meta["id"] = rec_id
+                meta["syncedAt"] = int(time.time())
+                (LF_REC / (rec_id + ".json")).write_text(
+                    json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+                return self.send_json(200, {"ok": True, "id": rec_id, "size": len(raw)})
+            except Exception as e:
+                return self.send_json(500, {"ok": False, "error": str(e)})
+
+        if path == "/api/liangfang/delete":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+                rec_id = str(body.get("id") or "")
+                if not LF_ID_RE.match(rec_id):
+                    return self.send_json(400, {"ok": False, "error": "id 不合法"})
+                for f in (LF_REC / (rec_id + ".json"), LF_IMG / (rec_id + ".jpg")):
+                    try:
+                        f.unlink()
+                    except FileNotFoundError:
+                        pass
+                return self.send_json(200, {"ok": True, "id": rec_id})
+            except Exception as e:
+                return self.send_json(500, {"ok": False, "error": str(e)})
 
         if path == "/api/camera/record/start":
             return self._cam_record_start()
@@ -3051,7 +3117,6 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             if path == "/api/backup":
-                import base64
                 cfg_data = load_config()
                 wdav = cfg_data.get("webdav", {})
                 if not wdav.get("enabled") or not wdav.get("url"):

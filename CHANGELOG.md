@@ -4,6 +4,24 @@
 
 ---
 
+## [v0.1.11] - 2026-12-28
+### 新增 (Added) —— 量房宝数据上传 NAS
+- 后端 3 个接口（复用现有 Bearer token 鉴权）：
+  - `GET  /api/liangfang/list` — 列出 NAS 上已有的量房记录（id/项目/时间/标注数/是否有图）
+  - `POST /api/liangfang/upload` — 上传单条记录（JSON，`image` 为 dataURL；落盘 `data/liangfang/images/<id>.jpg` + `records/<id>.json`）
+  - `POST /api/liangfang/delete` — 删除一条
+- 存储目录 `data/liangfang/`，和其余数据同根，现有每日备份自动覆盖
+- 校验：`id` 只允许 `[A-Za-z0-9_-]{1,64}`（防路径穿越）、`image` 必须是 `data:image/...;base64,`、单张 ≤12MB、请求体 ≤60MB
+- 前端「设置 → NAS 同步」卡片：一键「同步到 NAS」，已存在的自动跳过，显示「本机 N 条 · 本次上传 N 条 · 已在 NAS N 条」
+- 修复 `server.py` 里 3 处函数内重复 `import base64`（会让 base64 变成 do_POST 局部变量，导致上传报 `cannot access local variable`）
+
+### 实测
+- list 空 → `{"ok":true,"records":[]}`；无 token → 401
+- upload → 落盘 jpg 70B + json 358B，list 显示 `annotations:1, hasImage:true`
+- 重复上传幂等；坏 id `../../etc/x` → 400「id 不合法」；坏图 → 400「image 不是合法图片」
+- 浏览器点「同步到 NAS」→ toast「已同步 1 条到 NAS」，状态「本机 1 条 · 本次上传 1 条 · 已在 NAS 0 条」
+- 测试记录已从 NAS 和本机双端清理
+
 ## [v0.1.10] - 2026-12-28
 ### 修复 (Fixed) —— 量房宝代码审查问题
 - **存储型 XSS**：`recCard`/`renderProjects`/`openSheet` 三处 `<img src>` 直接拼 `thumb`，导入恶意备份可注入事件属性（同域可读小雅 token）。新增 `safeThumb()` 只放行 `data:image/...;base64,`，否则置空
