@@ -607,9 +607,10 @@ NEWS_SOURCES = {
     # —— 本地（山东/滨州）——
     "山东":     ("html", "https://sd.sina.com.cn/"),
     "滨州":     ("html", "http://binzhou.iqilu.com/"),
+    # —— 垂直频道（新浪教育/汽车频道首页，实测可用）——
+    "教育":     ("html", "https://edu.sina.com.cn/"),
+    "汽车":     ("html", "https://auto.sina.com.cn/"),
     # —— 关键词派生（宽频道池筛选）——
-    "教育":     ("kw", "教育"),
-    "汽车":     ("kw", "汽车"),
     "AI":       ("kw", "AI"),
 }
 NEWS_CATS_ALL = list(NEWS_SOURCES.keys())
@@ -1970,7 +1971,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.53"
+    server_version = "PersonalSecretary/0.9.54"
 
     def log_message(self, fmt, *args):
         return
@@ -2215,7 +2216,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.53", "capture": "L0",
+                    "version": "0.9.54", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2325,7 +2326,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.53",
+                    "version": "0.9.54",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
