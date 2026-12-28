@@ -2143,7 +2143,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.05", "capture": "L0",
+                    "version": "0.1.06", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2234,7 +2234,8 @@ class Handler(BaseHTTPRequestHandler):
                     if kw:
                         txt = (data.get("original_text") or "").lower()
                         fname = (data.get("original_filename") or "").lower()
-                        if kw not in txt and kw not in fname:
+                        route_s = (data.get("route") or "").lower()
+                        if kw not in txt and kw not in fname and kw not in route_s:
                             continue
                     records.append(data)
                 records.sort(key=lambda x: x.get("received_at", ""), reverse=True)
@@ -2245,7 +2246,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.05",
+                    "version": "0.1.06",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],

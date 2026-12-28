@@ -3910,13 +3910,22 @@
       const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
       try {
         // 记录 + 待办 一起搜（之前只搜记录，搜「事项」关键词找不到）
-        const [d, rem] = await Promise.all([
+        const [d, rem, cfg] = await Promise.all([
           fetch('/api/recent?limit=30&q=' + encodeURIComponent(kw)).then(r => r.json()).catch(() => ({})),
-          fetch('/api/reminders').then(r => r.json()).catch(() => ({}))
+          fetch('/api/reminders').then(r => r.json()).catch(() => ({})),
+          fetch('/api/config').then(r => r.json()).catch(() => ({}))
         ]);
         const recs = (d && d.records) || [];
         const rems = ((rem && rem.reminders) || []).filter(x => String(x.content || '').toLowerCase().includes(kl));
+        const projs = (((cfg && cfg.config && cfg.config.project_list) || [])).filter(x => String(x).toLowerCase().includes(kl));
         let html = '';
+        if (projs.length) {
+          html += '<div style="font-size:12px;color:var(--text-muted);padding:6px 4px;">项目 (' + projs.length + ')</div>' +
+            projs.map(x => `<div class="note-card" style="padding:12px 14px;margin-bottom:8px;cursor:pointer;" onclick="closeGlobalSearch();selectAndEnterProject('${esc(x)}')">
+              <div style="font-weight:600;font-size:13.5px;color:var(--text-primary);word-break:break-all;">${esc(x)}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">项目档案 · 点击进入</div>
+            </div>`).join('');
+        }
         if (rems.length) {
           html += '<div style="font-size:12px;color:var(--text-muted);padding:6px 4px;">待办事项 (' + rems.length + ')</div>' +
             rems.map(x => `<div class="note-card" style="padding:12px 14px;margin-bottom:8px;cursor:pointer;" onclick="closeGlobalSearch();switchNav('remind')">
