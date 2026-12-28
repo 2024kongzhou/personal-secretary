@@ -4054,42 +4054,47 @@
       } catch (_) {}
     }
 
-    function toggleReminderDone(id) {
+    async function toggleReminderDone(id) {
       const list = getLocalReminders();
       const item = list.find(it => it.id === id);
       if (item) {
         item.done = !item.done;
         item.completed_at = item.done ? new Date().toISOString() : null;
         saveLocalReminders(list);
-        loadRemindersList();
         loadDashboardReminders();
     updateLiveGreeting();
 
-        // 同步到服务端：重复任务靠服务端生成下一次，所以必须告诉它
-        fetch('/api/reminders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
-          body: JSON.stringify({ action: 'toggle', id: id })
-        }).then(r => r.json()).then(d => {
+        // 同步到服务端：重复任务靠服务端生成下一次，所以必须告诉它。
+        // 等 POST 回来再拉列表，否则 GET 先拿到旧状态会把勾选又抹回去（竞态）。
+        try {
+          const r = await fetch('/api/reminders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
+            body: JSON.stringify({ action: 'toggle', id: id })
+          });
+          const d = await r.json();
           if (d && d.ok && item.repeat && item.repeat !== 'none') {
             toast('已完成，下一次已排期');
-            loadRemindersList();
           }
-        }).catch(() => {});
+        } catch (_) {}
+        loadRemindersList();
       }
     }
 
-    function deleteReminderItem(id) {
+    async function deleteReminderItem(id) {
       if (!confirm('确认删除该待办提醒？')) return;
       let list = getLocalReminders();
       list = list.filter(it => it.id !== id);
       saveLocalReminders(list);
-      // 同步删服务端：只删本地的话，下次 syncRemindersFromServer 会把它捞回来
-      fetch('/api/reminders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
-        body: JSON.stringify({ action: 'delete', id: id })
-      }).catch(() => {});
+      // 同步删服务端：只删本地的话，下次 syncRemindersFromServer 会把它捞回来。
+      // 必须等删完再拉列表，否则 GET 可能先返回旧列表把它又合并回本地（竞态）。
+      try {
+        await fetch('/api/reminders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
+          body: JSON.stringify({ action: 'delete', id: id })
+        });
+      } catch (_) {}
       toast('已删除');
       loadRemindersList();
       loadDashboardReminders();

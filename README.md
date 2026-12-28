@@ -2,7 +2,7 @@
 
 个人多模态 AI 秘书 / 知识库：自动记录、归类文字、语音、图片、灵感。
 
-**当前版本：v0.9.39**（51 个版本记录，见 `CHANGELOG.md`）
+**当前版本：v0.1.00**（见 `CHANGELOG.md`）
 
 ## 功能
 
@@ -79,7 +79,7 @@ server.py          后端（~3100 行）
 web/index.html     前端单页（~7300 行）
 web/sw.js          Service Worker
 smoke_test.py      冒烟测试（31 项）
-CHANGELOG.md       51 个版本记录
+CHANGELOG.md       版本记录
 data/              数据目录（挂载）
   inbox/ projects/ accounting/ ideas/ logs/
   vendor/          cnlunar（农历库）
