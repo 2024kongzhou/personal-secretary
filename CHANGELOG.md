@@ -4,6 +4,18 @@
 
 ---
 
+## [v0.9.49] - 2026-12-28
+### 修复 (Fixed) —— 重复待办勾选完成报错：`name 'timedelta' is not defined`
+- `server.py` 第 29 行只 import 了 `datetime, timezone`，但 `_next_repeat()` 用 `timedelta`（daily/weekly 顺延），`_lunar_info()` 的除夕判断也用了
+- 结果：**重复待办（每天/每周）一勾选完成就 500**，下一条永远不会生成（v0.9.37 加的重复功能其实一直没真正生效）
+- 修复：`from datetime import datetime, timezone, timedelta`
+### 实测
+建「每天检查库存」→ 勾选完成 → 生成 `2026-12-30T09:00`（`repeat_of` 指回原任务），原任务保留为已完成
+### 本轮测试结果
+- 项目：新建 / 改名 / 删除 ✅
+- 记账类目：新增 / 删除 ✅
+- 待办：重复任务修复后正常 ✅
+
 ## [v0.9.48] - 2026-12-28
 ### 修复 (Fixed) —— 删掉的记录会被后台归档线程「复活」
 实测：新建记录后立刻删除 → 10 秒后文件又出现了。

@@ -26,7 +26,7 @@ import hmac
 import logging
 import subprocess
 from logging.handlers import RotatingFileHandler
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import zipfile
@@ -1970,7 +1970,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.48"
+    server_version = "PersonalSecretary/0.9.49"
 
     def log_message(self, fmt, *args):
         return
@@ -2215,7 +2215,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.48", "capture": "L0",
+                    "version": "0.9.49", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2325,7 +2325,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.48",
+                    "version": "0.9.49",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
