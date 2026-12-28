@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.34.2-realkpi';
+const CACHE_NAME = 'xiaoya-v2.35.0-realkpi';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

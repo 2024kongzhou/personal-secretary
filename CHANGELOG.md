@@ -4,6 +4,18 @@
 
 ---
 
+## [v0.9.48] - 2026-12-28
+### 修复 (Fixed) —— 删掉的记录会被后台归档线程「复活」
+实测：新建记录后立刻删除 → 10 秒后文件又出现了。
+根因：`auto_file_record()` 先 `find_record`（文件在），再调 `analyze()`（AI 调用 1~3 秒）；这期间用户删了记录，analyze 返回后仍走 `rpath.write_text(...)` 把记录写回磁盘。
+- 在 `auto_file_record` 开头加守卫：`rpath` 不存在 → 直接 skipped
+- 两个写回点（skip 分支 + 落盘分支）写之前再查一次 `rpath.is_file()`
+### 实测
+建记录 → 立刻删 → 10 秒后文件数 0（修复前会复活）
+### 顺带清理
+- 清掉 inbox 里的孤儿文件：6 张旧测试图（test1/test2/5m/photo1/photo_big）+ 3 张重复副本（IMG_0531 md5 相同）
+- 最终数据：2 条真实工地照片记录 + 1 条真实待办 + 4 张真实照片
+
 ## [v0.9.47] - 2026-12-28
 ### 修复 (Fixed) —— AI 洞察/复盘 拿不到 content 就降级、且降级结果被缓存
 - `_ai_msg_text()`：推理模型可能把 token 全花在 reasoning 上，`message.content` 缺失或为空 → 统一安全取值，空时打日志（finish_reason / reasoning 长度）

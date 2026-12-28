@@ -1740,6 +1740,9 @@ def auto_file_record(record, rpath=None):
     # 已确认的不再动
     if record.get("review", {}).get("state") == "confirmed":
         return ("skipped", record.get("route"))
+    # 记录可能已被删除（并发删除）→ 不再落盘，避免把删掉的记录复活
+    if rpath is not None and not rpath.is_file():
+        return ("skipped", "deleted")
 
     # 确保 analysis 存在（优先复用已有分析，节省 AI 调用）
     analysis = record.get("analysis") or {}
@@ -1763,7 +1766,8 @@ def auto_file_record(record, rpath=None):
 
     if not target:
         # 置信度不够，留在 inbox，但把分析结果写回磁盘（便于人工确认时直接看）
-        if rpath is not None:
+        # 注意：analyze() 期间记录可能已被删除，写回前再查一次文件是否还在
+        if rpath is not None and rpath.is_file():
             try:
                 rpath.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
             except Exception as e:
@@ -1790,7 +1794,7 @@ def auto_file_record(record, rpath=None):
             "method": "auto-file",
         }
         # 真正移动文件 + 写回元数据（仅当传入 rpath 时）
-        if rpath is not None:
+        if rpath is not None and rpath.is_file():
             new_path = dest_folder / rpath.name
             rpath.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
             if rpath.resolve() != new_path.resolve():
@@ -1966,7 +1970,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.47"
+    server_version = "PersonalSecretary/0.9.48"
 
     def log_message(self, fmt, *args):
         return
@@ -2211,7 +2215,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.47", "capture": "L0",
+                    "version": "0.9.48", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2321,7 +2325,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.47",
+                    "version": "0.9.48",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
