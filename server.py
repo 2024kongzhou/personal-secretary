@@ -1377,6 +1377,19 @@ def _img_data_url(path):
         return None
 
 
+def _ai_msg_text(res):
+    """取模型回复文本。推理模型可能把 token 全花在 reasoning 上，content 缺失或为空"""
+    try:
+        ch = res["choices"][0]
+        msg = ch["message"]
+        c = (msg.get("content") or "").strip()
+        if not c:
+            logger.warning(f"AI 返回 content 为空: finish_reason={ch.get('finish_reason')} reasoning长度={len(msg.get('reasoning') or '')}")
+        return c
+    except Exception:
+        return ""
+
+
 def analyze(record):
     cfg = load_config()
     text = record.get("original_text", "")
@@ -1439,9 +1452,9 @@ def analyze(record):
                 data=payload,
                 headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"}
             )
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:
                 res = json.loads(r.read().decode())
-                content = res["choices"][0]["message"]["content"].strip()
+                content = _ai_msg_text(res)
                 content = re.sub(r"^```(?:json)?\s*", "", content)
                 content = re.sub(r"\s*```$", "", content)
                 ai_result = json.loads(content)
@@ -1562,7 +1575,10 @@ def _generate_insight():
         try:
             payload = json.dumps({
                 "model": ai_cfg.get("model", "SenseChat-5"),
-                "messages": [{"role": "user", "content": prompt}],
+                "messages": [
+                    {"role": "system", "content": "直接输出最终建议，不要任何思考过程或解释文字。"},
+                    {"role": "user", "content": prompt}
+                ],
                 "temperature": 0.6,
                 "max_tokens": 2000
             }).encode()
@@ -1571,9 +1587,9 @@ def _generate_insight():
                 data=payload,
                 headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"}
             )
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:
                 res = json.loads(r.read().decode())
-                ai_result = res["choices"][0]["message"]["content"].strip()
+                ai_result = _ai_msg_text(res)
         except Exception as e:
             logger.warning(f"AI 洞察生成失败，降级本地规则: {e}")
 
@@ -1630,7 +1646,10 @@ def _generate_review(done_tasks=None):
         try:
             payload = json.dumps({
                 "model": ai_cfg.get("model", "SenseChat-5"),
-                "messages": [{"role": "user", "content": prompt}],
+                "messages": [
+                    {"role": "system", "content": "直接输出复盘正文，不要任何思考过程或解释文字。"},
+                    {"role": "user", "content": prompt}
+                ],
                 "temperature": 0.7,
                 "max_tokens": 2000
             }).encode()
@@ -1639,9 +1658,9 @@ def _generate_review(done_tasks=None):
                 data=payload,
                 headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"}
             )
-            with urllib.request.urlopen(req, timeout=20) as r:
+            with urllib.request.urlopen(req, timeout=60) as r:
                 res = json.loads(r.read().decode())
-                ai_result = res["choices"][0]["message"]["content"].strip()
+                ai_result = _ai_msg_text(res)
         except Exception as e:
             logger.warning(f"AI 复盘生成失败，降级本地统计: {e}")
 
@@ -1947,7 +1966,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.45"
+    server_version = "PersonalSecretary/0.9.47"
 
     def log_message(self, fmt, *args):
         return
@@ -2192,7 +2211,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.45", "capture": "L0",
+                    "version": "0.9.47", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2302,7 +2321,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.45",
+                    "version": "0.9.47",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2416,9 +2435,9 @@ class Handler(BaseHTTPRequestHandler):
                     data=payload,
                     headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"}
                 )
-                with urllib.request.urlopen(req, timeout=20) as r:
+                with urllib.request.urlopen(req, timeout=60) as r:
                     res = json.loads(r.read().decode())
-                answer = res["choices"][0]["message"]["content"].strip()
+                answer = _ai_msg_text(res)
                 return self.send_json(200, {"ok": True, "answer": answer, "model": ai_cfg.get("model")})
             except Exception as e:
                 return self.send_json(200, {"ok": False, "error": str(e)})
@@ -2517,9 +2536,9 @@ class Handler(BaseHTTPRequestHandler):
                     req = urllib.request.Request(
                         f"{ai_cfg.get('url')}/chat/completions", data=payload,
                         headers={"Authorization": f"Bearer {ai_cfg.get('key')}", "Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=30) as r:
+                    with urllib.request.urlopen(req, timeout=60) as r:
                         res = json.loads(r.read().decode())
-                    answer = res["choices"][0]["message"]["content"].strip()
+                    answer = _ai_msg_text(res)
                     return self.send_json(200, {"ok": True, "intent": "ask", "reply": answer})
 
                 # ---- 办事：写记录 + 同步分类归档 ----

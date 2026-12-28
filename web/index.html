@@ -3774,7 +3774,7 @@
 
     /* 视图导航 */
     function switchNav(key) {
-      if (key === 'sett') { setTimeout(loadPushConfigIntoUI, 100); setTimeout(loadNewsCatsIntoUI, 120); if (typeof fillAboutVersion === 'function') fillAboutVersion(); }
+      if (key === 'sett') { setTimeout(loadPushConfigIntoUI, 100); setTimeout(loadNewsCatsIntoUI, 120); setTimeout(loadAiConfigIntoUI, 140); if (typeof fillAboutVersion === 'function') fillAboutVersion(); }
       if (key === 'inbox') { setTimeout(loadInboxRecent, 80); }
       const sections = ['dash', 'inbox', 'money', 'proj', 'ideas', 'sett', 'remind', 'mine'];
       sections.forEach(s => {
@@ -4540,23 +4540,22 @@
       } catch (e) { setNum('kpiTodo', 0); }
       // 并行拉：项目 / 记录(灵感) / 账户
       const j = (u) => fetch(u, { headers: authHeaders() }).then(r => r.json()).catch(() => null);
-      const [proj, rec, acc] = await Promise.all([
-        j('/api/projects'), j('/api/recent'), j('/api/accounts')
+      const [proj, rec, accSum] = await Promise.all([
+        j('/api/projects'), j('/api/recent'), j('/api/accounting-summary')
       ]);
       // 进行项目
       let projN = 0;
       if (proj && proj.ok && Array.isArray(proj.projects)) projN = proj.projects.length;
       setNum('kpiProj', projN);
-      // 灵感收集：records 里路由为“随想”的数量（total 兜底）
+      // 灵感收集：只算「随想」路由的记录（不再用总记录数兜底，避免显示假数）
       let sparkN = 0;
       if (rec && rec.ok && Array.isArray(rec.records)) {
         sparkN = rec.records.filter(r => (r.route === '随想')).length;
-        if (!sparkN) sparkN = rec.records.length;
       }
       setNum('kpiSpark', sparkN);
-      // 账户记账：账户分类数
+      // 账户记账：真实记账记录数（不再用分类数冒充）
       let accN = 0;
-      if (acc && acc.ok && Array.isArray(acc.categories)) accN = acc.categories.length;
+      if (accSum && accSum.ok) accN = Number(accSum.count) || 0;
       setNum('kpiMoney', accN);
     }
 
@@ -5751,7 +5750,7 @@
           box.innerText = d.review;
           const tag = document.getElementById('reviewModelTag');
           if (tag) tag.innerText = d.model === 'local-stats' ? '· 统计版' : '· AI';
-          try { localStorage.setItem(weekKey, JSON.stringify({ review: d.review, model: d.model })); } catch (e) {}
+          if (d.model !== 'local-stats') { try { localStorage.setItem(weekKey, JSON.stringify({ review: d.review, model: d.model })); } catch (e) {} }
         } else {
           box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">复盘生成失败：' + (d.error || '未知错误') + '</div>';
         }
@@ -5790,8 +5789,8 @@
           box.innerText = d.insight;
           const tag = document.getElementById('insightModelTag');
           if (tag) tag.innerText = d.model === '本地规则' ? '· 规则版' : '· AI';
-          // 写当天缓存
-          try { localStorage.setItem(cacheKey, JSON.stringify({ insight: d.insight, model: d.model })); } catch (e) {}
+          // 只缓存 AI 结果：降级（规则版）不缓存，否则当天一直显示规则版
+          if (d.model !== '本地规则') { try { localStorage.setItem(cacheKey, JSON.stringify({ insight: d.insight, model: d.model })); } catch (e) {} }
         } else {
           box.innerHTML = '<div style="color:var(--text-secondary);font-size:12px;">生成失败：' + (d.error || '未知错误') + '</div>';
         }
@@ -6619,6 +6618,32 @@
       } catch (e) {
         c.innerHTML = '<div style="color:var(--danger-color);font-size:12px;">加载失败</div>';
       }
+    }
+
+    /* AI 配置回显：设置页下拉框要反映服务端真实配置，否则「保存」会把真实模型覆盖成默认值 */
+    function loadAiConfigIntoUI() {
+      fetch('/api/config', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          const ai = (d && (d.config ? d.config.ai : (d.ai || null))) || null;
+          if (!ai) return;
+          const urlEl = document.getElementById('cfgAiUrl');
+          if (urlEl && ai.url) urlEl.value = ai.url;
+          const pSel = document.getElementById('aiServiceProvider');
+          if (pSel && ai.url) {
+            const hit = Object.keys(AI_PROVIDERS).find(k => AI_PROVIDERS[k].endpoint === ai.url);
+            if (hit) pSel.value = hit;
+          }
+          const mSel = document.getElementById('aiModelSelector');
+          if (mSel && ai.model) {
+            if (![...mSel.options].some(o => o.value === ai.model)) {
+              const opt = document.createElement('option');
+              opt.value = ai.model; opt.innerText = ai.model + ' (当前)';
+              mSel.appendChild(opt);
+            }
+            mSel.value = ai.model;
+          }
+        }).catch(() => {});
     }
 
     /* AI 服务选型 */
