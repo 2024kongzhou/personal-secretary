@@ -4,6 +4,23 @@
 
 ---
 
+## [v0.1.07] - 2026-12-28
+### 修复 (Fixed) —— 首页 KPI「今日待办」在新设备显示 0
+- 现象：清缓存/新设备打开首页，KPI 今日待办显示 0，而今日提醒显示「已完成 0/1」
+- 根因两层：① `loadDashboardKpis()` 直接数 localStorage，本地还没同步时就是空；② `syncRemindersFromServer()` 并发保护是 `if (_remindersSyncing) return;`——另一个调用正在同步时直接返回 `undefined`，`await` 立刻通过，数到的还是空列表
+- 修法：`loadDashboardKpis()` 先 `await syncRemindersFromServer()`；同步函数改成复用同一个 Promise（`_remindersSyncPromise`），并发调用方真的等到同步完成
+- 实测：清缓存 + 清 `xiaoya_local_reminders_v1` 后重载 → `kpiTodo=1`（和今日提醒一致）
+
+### 修复 (Fixed) —— 项目页「改」进度后页面不刷新
+- `setProjectProgress()` 成功后只重渲染了首页，项目页概览卡仍显示旧百分比（服务端已更新）→ 补 `loadProjectOverview()`
+- 实测：点「改」输入 30 → 项目页显示 30%，再改回 0 → 显示 0%
+
+### 深度测试补充（全部实测通过）
+- 记账类目管理：新增「深度测试类目」→ 服务端 config 出现 → 删除后恢复 4 个类目
+- 详情弹层「删除此项」：确认后记录从服务端删除、弹层关闭
+- 数据导入：导出 4 条记录再 merge 导入 → `imported:0, skipped:4`，自动备份 `backups/pre_import_*.zip`
+- 首页 KPI：kpiTodo=1 / kpiProj=1 / kpiSpark=0 / kpiMoney=0（真实数据）
+
 ## [v0.1.06] - 2026-12-28
 ### 改进 (Improved) —— 全局搜索补上项目
 - `/api/recent?q=` 的关键词匹配原来只看 `original_text` / `original_filename`，搜项目名（如「中海日立」）返回空 → 现在同时匹配 `route`（项目记录的 route 就是项目名）

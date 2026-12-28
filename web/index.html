@@ -3991,27 +3991,30 @@
     }
 
     // 从服务端拉取提醒并与本地合并（服务端为准，尤其自动建的提醒只存在后端）
-    let _remindersSyncing = false;
+    let _remindersSyncPromise = null;
     async function syncRemindersFromServer() {
-      if (_remindersSyncing) return;
-      _remindersSyncing = true;
-      try {
-        const res = await fetch('/api/reminders', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } });
-        const d = await res.json();
-        if (d && d.ok && Array.isArray(d.reminders)) {
-          const local = getLocalReminders();
-          const byId = {};
-          // 先放服务端，再放本地（本地独有的、非自动的补进来）
-          d.reminders.forEach(it => { if (it && it.id) byId[it.id] = it; });
-          local.forEach(it => {
-            if (!it || !it.id) return;
-            if (!byId[it.id]) byId[it.id] = it; // 本地独有的保留
-          });
-          const merged = Object.values(byId);
-          saveLocalReminders(merged);
-        }
-      } catch (_) {}
-      _remindersSyncing = false;
+      // 已经在同步中就复用同一个 Promise：并发调用方 await 必须等真同步完，
+      // 不能像之前那样直接 return（拿到未同步的空列表，KPI 会显示 0）
+      if (_remindersSyncPromise) return _remindersSyncPromise;
+      _remindersSyncPromise = (async () => {
+        try {
+          const res = await fetch('/api/reminders', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } });
+          const d = await res.json();
+          if (d && d.ok && Array.isArray(d.reminders)) {
+            const local = getLocalReminders();
+            const byId = {};
+            // 先放服务端，再放本地（本地独有的、非自动的补进来）
+            d.reminders.forEach(it => { if (it && it.id) byId[it.id] = it; });
+            local.forEach(it => {
+              if (!it || !it.id) return;
+              if (!byId[it.id]) byId[it.id] = it; // 本地独有的保留
+            });
+            const merged = Object.values(byId);
+            saveLocalReminders(merged);
+          }
+        } catch (_) {}
+      })();
+      try { await _remindersSyncPromise; } finally { _remindersSyncPromise = null; }
     }
 
     function saveLocalReminders(list) {
@@ -4385,8 +4388,9 @@
 
     async function loadDashboardKpis() {
       const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
-      // 今日待办：本地未完成提醒
+      // 今日待办：先和服务端同步一次再数（新设备/清缓存后本地为空，不同步会显示 0 而今日提醒显示 1）
       try {
+        await syncRemindersFromServer();
         const undone = getLocalReminders().filter(r => !r.done).length;
         setNum('kpiTodo', undone);
       } catch (e) { setNum('kpiTodo', 0); }
@@ -5577,7 +5581,7 @@
           body: JSON.stringify({ action: 'progress', name: name, progress: pct })
         });
         const d = await res.json();
-        if (d.ok && d.progress) { projectProgress = d.progress; renderHomeProjects(); renderDashProjectProgress(); toast('进度已更新'); }
+        if (d.ok && d.progress) { projectProgress = d.progress; renderHomeProjects(); renderDashProjectProgress(); if (typeof loadProjectOverview === 'function') loadProjectOverview(); toast('进度已更新'); }
         else toast('更新失败');
       } catch(e) { toast('网络异常'); }
     }
