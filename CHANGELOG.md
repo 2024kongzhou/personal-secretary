@@ -4,6 +4,19 @@
 
 ---
 
+## [v0.9.45] - 2026-12-28
+### 修复 (Fixed) —— 设置页「保存所有配置并立即生效」按钮是死的
+**根因**：按钮 `onclick="saveAllSettings()"`，但**整个前端没有定义 `saveAllSettings`**——点击直接 `ReferenceError`，静默失败。
+连带后果：
+- 主题/字体/字号改了只做「预览」（`applyDomAppearance`），从不写入 `localStorage` → 刷新就回到默认
+- `xiaoya_theme` 只读不写（只有 `loadSavedAppearance` 读它）
+- AI 配置（endpoint/model/key）同样存不下来
+### 修复
+- 新增 `saveAllSettings()`：主题/字体/字号写 `localStorage`（`xiaoya_theme/font/size`）+ 应用 + `POST /api/config` 存 AI 配置 + toast「已保存并生效」
+- `loadSavedAppearance()` 加载时**回填下拉框**（之前只设 DOM 属性，下拉显示默认值）
+### 实测
+切 business → 保存 → 刷新 → `data-theme=business`、下拉框回显 business、localStorage 有值；还原 warm 后一致
+
 ## [v0.9.44] - 2026-12-28
 ### 新增 (Added) —— 全局搜索弹层（手机能搜了）
 审计发现：手机端 `body.dash-mode` 把 `mainToolbar` 整条隐藏（首页），其他页面虽然能看到搜索框，但输入后结果写进**设置页里的 `settingsArchivePanel`**（该页未显示 → 看不见），等于「手机上搜不了」。

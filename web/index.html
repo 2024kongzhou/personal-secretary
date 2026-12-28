@@ -3353,6 +3353,10 @@
           f || cur.getAttribute('data-font') || 'heiti',
           sz || cur.getAttribute('data-size') || 'normal'
         );
+        // 回填下拉框，避免刷新后下拉显示默认值、实际用的却是另一套
+        const _st = document.getElementById('settingTheme'); if (_st && t) _st.value = t;
+        const _sf = document.getElementById('settingFont'); if (_sf && f) _sf.value = f;
+        const _ss = document.getElementById('settingFontSize'); if (_ss && sz) _ss.value = sz;
       } catch (e) { console.warn('loadSavedAppearance:', e); }
     }
 
@@ -6647,6 +6651,43 @@
       input.value = '';
       markSettingDirty();
       toast('已加入模型列表: ' + val);
+    }
+
+    /* 设置持久化：主题/字体/字号 存本机 + AI 配置存服务端 */
+    async function saveAllSettings() {
+      const theme = (document.getElementById('settingTheme') || {}).value || 'warm';
+      const font = (document.getElementById('settingFont') || {}).value || 'heiti';
+      const size = (document.getElementById('settingFontSize') || {}).value || 'normal';
+      try {
+        localStorage.setItem('xiaoya_theme', theme);
+        localStorage.setItem('xiaoya_font', font);
+        localStorage.setItem('xiaoya_size', size);
+      } catch (e) {}
+      applyDomAppearance(theme, font, size);
+
+      const payload = {};
+      const ai = {};
+      const url = ((document.getElementById('cfgAiUrl') || {}).value || '').trim();
+      const key = ((document.getElementById('cfgAiKey') || {}).value || '').trim();
+      const model = ((document.getElementById('aiModelSelector') || {}).value || '').trim();
+      if (url) ai.url = url;
+      if (key) ai.key = key;
+      if (model) ai.model = model;
+      if (Object.keys(ai).length) payload.ai = ai;
+
+      try {
+        const res = await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (!d.ok) throw new Error(d.error || '保存失败');
+        isSettingDirty = false;
+        toast('已保存并生效');
+      } catch (e) {
+        toast('保存失败：' + e.message);
+      }
     }
 
     /* 设置持久化 */
