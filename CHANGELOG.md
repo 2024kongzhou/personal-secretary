@@ -4,6 +4,20 @@
 
 ---
 
+## [v0.9.53] - 2026-12-28
+### 修复 (Fixed) —— 收件箱「最近上传的记录」点不开详情
+点卡片 → 提示「未找到记录详情」，弹层不打开。
+根因：`openNoteDetailModal()` 只从 `cachedRecordsMap` 取记录，而 `loadInboxRecent()` 渲染列表时**没把记录塞进这个缓存**（只有时间线/卡片流那两个渲染函数塞了）。
+→ `loadInboxRecent()` 拿到 `/api/recent` 后先 `recs.forEach(rec => cachedRecordsMap[rec.id] = rec)`。
+
+### 实测
+- 收件箱点卡片 → 弹层打开、显示「A工地」+ 3 张图片 + 编辑/删除/保存按钮 ✅
+- 首页「日报刷新」「洞察生成」「复盘生成」按钮全部正常 ✅
+- 灵感页录入 → 保存到备忘录 → 落库为「随想」✅
+- 项目进度 0→45→0 ✅
+- 主题 4 种切换 + 刷新保留 ✅
+- 冒烟测试 31/31 ✅
+
 ## [v0.9.52] - 2026-12-28
 ### 修复 (Fixed) —— 畸形 JSON 请求返回 500
 POST 体不是合法 JSON 时，`reminders / polish / jarvis / projects / accounts / import` 直接抛异常返回 **500**（带堆栈信息）。

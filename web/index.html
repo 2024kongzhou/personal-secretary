@@ -3573,6 +3573,8 @@
         const d = await r.json();
         const recs = (d.ok && Array.isArray(d.records)) ? d.records : [];
         if (!recs.length) { box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">还没有上传过东西</div>'; return; }
+        // 详情弹层只从 cachedRecordsMap 取数据：这里不塞进去，点卡片就会「未找到记录详情」
+        recs.forEach(rec => { if (rec && rec.id) cachedRecordsMap[rec.id] = rec; });
         box.innerHTML = recs.map(rec => {
           const files = Array.isArray(rec.files) ? rec.files : [];
           const imgN = files.filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f.path || f)).length;
