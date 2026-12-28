@@ -1970,7 +1970,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.49"
+    server_version = "PersonalSecretary/0.9.50"
 
     def log_message(self, fmt, *args):
         return
@@ -2215,7 +2215,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.49", "capture": "L0",
+                    "version": "0.9.50", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2325,7 +2325,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.49",
+                    "version": "0.9.50",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2669,8 +2669,12 @@ class Handler(BaseHTTPRequestHandler):
                         rep = (body.get("repeat") or "none").strip()
                         if rep not in ("none", "daily", "weekly", "monthly"):
                             rep = "none"
+                        # 优先用前端传来的 id：否则本地一个 id、服务端另生成一个，同步回来就是两条
+                        _cid = (body.get("id") or "").strip()
+                        if not _cid or any(it.get("id") == _cid for it in items):
+                            _cid = f"rem-{now_stamp()}-{uuid.uuid4().hex[:6]}"
                         new_item = {
-                            "id": f"rem-{now_stamp()}-{uuid.uuid4().hex[:6]}",
+                            "id": _cid,
                             "content": content,
                             "due_time": body.get("due_time", ""),
                             "category": body.get("category", "待办"),

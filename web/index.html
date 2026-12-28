@@ -4231,12 +4231,18 @@
       loadDashboardReminders();
     updateLiveGreeting();
 
-      // 异步尝试同步到服务端（若服务支持）
+      // 同步到服务端：用服务端返回的 id 替换本地那条，避免本地/服务端 id 不同步出现两条
       try {
         fetch('/api/reminders', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
           body: JSON.stringify({ action: 'add', ...newItem })
+        }).then(r => r.json()).then(d => {
+          if (d && d.ok && d.reminder && d.reminder.id && d.reminder.id !== newItem.id) {
+            const cur = getLocalReminders();
+            const i = cur.findIndex(it => it.id === newItem.id);
+            if (i >= 0) { cur[i] = Object.assign({}, cur[i], { id: d.reminder.id }); saveLocalReminders(cur); renderRemindersList(); }
+          }
         }).catch(() => {});
       } catch (_) {}
     }
@@ -4271,6 +4277,12 @@
       let list = getLocalReminders();
       list = list.filter(it => it.id !== id);
       saveLocalReminders(list);
+      // 同步删服务端：只删本地的话，下次 syncRemindersFromServer 会把它捞回来
+      fetch('/api/reminders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
+        body: JSON.stringify({ action: 'delete', id: id })
+      }).catch(() => {});
       toast('已删除');
       loadRemindersList();
       loadDashboardReminders();

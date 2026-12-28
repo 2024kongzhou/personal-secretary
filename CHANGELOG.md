@@ -4,6 +4,26 @@
 
 ---
 
+## [v0.9.50] - 2026-12-28
+### 修复 (Fixed) —— 待办两条老毛病
+**① 删了又回来**：`deleteReminderItem()` 只删 localStorage，**没删服务端**——下次 `syncRemindersFromServer()` 同步时又把它捞回来。
+→ 删本地后 `POST /api/reminders {action:delete, id}` 同步删服务端。
+
+**② 新建后出现两条一样的**：前端用自己生成的 id（`rem-<时间戳>-<随机>`）建本地记录，服务端 `add` 时又生成另一个 id → 同步回来就是两条。
+→ 服务端 `add` 优先采用前端传来的 id（重复则重新生成）；前端拿到返回的 `reminder.id` 后替换本地那条的 id。
+
+### 实测
+- 建「去重测试待办」→ 只出现 1 条（之前 2 条）
+- 删测试待办 → 服务端 + 本地都删掉，同步后不回来
+- 期间误删过一次真实待办「明天去沾化给李哥量墙布」（测试脚本定位按钮点到了容器里第一个删除）→ 已从备份恢复，id 保持 `rem-20261226-090304-00b904`
+
+### 本轮其他测试
+- 命令面板：筛选 + 回车执行 ✅
+- 新闻类目：全选/全不选 ✅（改完需点保存才生效，行为正确）
+- 推送配置：空值保存提示「请先填写推送地址/Key」✅
+- 导出 / 备份状态：接口正常 ✅
+- 语音录制：headless 下 `getUserMedia` 被拒（`NotAllowedError`）→ 有「麦克风没打开」toast，降级正常；真机录音未验证
+
 ## [v0.9.49] - 2026-12-28
 ### 修复 (Fixed) —— 重复待办勾选完成报错：`name 'timedelta' is not defined`
 - `server.py` 第 29 行只 import 了 `datetime, timezone`，但 `_next_repeat()` 用 `timedelta`（daily/weekly 顺延），`_lunar_info()` 的除夕判断也用了
