@@ -6353,6 +6353,11 @@
         document.getElementById('inboxRecordHint').innerText = '按住说话 · 松开完成录音';
 
         toast('原始文件已保存，AI 分析中...');
+        // AI 分析可能要 40~60 秒，给个持续可见的提示（toast 2.6 秒就没了）
+        try {
+          const ad = document.getElementById('analysisDetails');
+          if (ad) ad.innerHTML = '<div style="color:var(--text-muted);font-size:12.5px;">AI 正在分析，可能要几十秒，请稍等…</div>';
+        } catch (e) {}
         const aRes = await fetch(`/api/records/${currentRecordId}/analyze`, { method: 'POST' });
         const aData = await aRes.json();
         const r = aData.record;
