@@ -1970,7 +1970,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.51"
+    server_version = "PersonalSecretary/0.9.52"
 
     def log_message(self, fmt, *args):
         return
@@ -2215,7 +2215,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.51", "capture": "L0",
+                    "version": "0.9.52", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2325,7 +2325,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.51",
+                    "version": "0.9.52",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2408,7 +2408,11 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0:
                 return {}
-            return json.loads(self.rfile.read(length).decode("utf-8"))
+            try:
+                return json.loads(self.rfile.read(length).decode("utf-8"))
+            except Exception:
+                # 畸形 JSON 直接当空体处理，交给调用方返回 400，而不是抛 500
+                return {}
 
         if path == "/api/ask":
             """自然语言查询：基于工作台真实数据回答问题"""
@@ -2564,6 +2568,8 @@ class Handler(BaseHTTPRequestHandler):
                                             "need_ask": need_ask, "pending_record": rec.get("id")})
             except Exception as e:
                 logger.error(f"jarvis 失败: {e}")
+                if isinstance(e, json.JSONDecodeError):
+                    return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                 return self.send_json(500, {"ok": False, "error": str(e)})
 
         if path == "/api/passkey/register/begin":
@@ -2714,6 +2720,8 @@ class Handler(BaseHTTPRequestHandler):
                     
                     return self.send_json(400, {"ok": False, "error": "未知 action"})
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             if path == "/api/review":
@@ -2724,6 +2732,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = _generate_review(done_tasks)
                     return self.send_json(200, result)
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             if path == "/api/insight":
@@ -2731,6 +2741,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = _generate_insight()
                     return self.send_json(200, result)
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             if path == "/api/polish":
@@ -2762,6 +2774,8 @@ class Handler(BaseHTTPRequestHandler):
                         "action_items": action_items
                     })
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             if path == "/api/parse_receipt":
@@ -2798,6 +2812,8 @@ class Handler(BaseHTTPRequestHandler):
                         }
                     })
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             if path == "/api/accounts":
@@ -2823,6 +2839,8 @@ class Handler(BaseHTTPRequestHandler):
                     save_config(cfg)
                     return self.send_json(200, {"ok": True, "categories": alist})
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             if path == "/api/projects":
@@ -2876,6 +2894,8 @@ class Handler(BaseHTTPRequestHandler):
                     prog_out = {p: int(cfg.get("project_progress", {}).get(p, 0)) for p in plist}
                     return self.send_json(200, {"ok": True, "projects": plist, "progress": prog_out})
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             if path == "/api/config":
@@ -2933,6 +2953,8 @@ class Handler(BaseHTTPRequestHandler):
                     ok, detail = _push_send("小雅推送测试", "这是一条测试消息，收到说明推送配置成功。")
                     return self.send_json(200, {"ok": ok, "detail": detail})
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             m = re.fullmatch(r"/api/records/([^/]+)/analyze", path)
@@ -3014,6 +3036,8 @@ class Handler(BaseHTTPRequestHandler):
                     logger.info(f"记录删除: {m.group(1)}")
                     return self.send_json(200, {"ok": True, "deleted": m.group(1)})
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             
@@ -3089,6 +3113,8 @@ class Handler(BaseHTTPRequestHandler):
                         "backup": str(backup_zip.relative_to(DATA_DIR)) if backup_zip.exists() else "",
                     })
                 except Exception as e:
+                    if isinstance(e, json.JSONDecodeError):
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     return self.send_json(500, {"ok": False, "error": str(e)})
 
             if path == "/api/backup":
@@ -3194,7 +3220,13 @@ class Handler(BaseHTTPRequestHandler):
                     text = str(data.get("text", ""))
                     route = ROUTE_ALIASES.get(data.get("route", route), data.get("route", route))
                 except Exception:
+                    # 声明是 JSON 却解析不了：直接 400，别再当纯文本存成一条空记录
+                    if "json" in ctype.lower():
+                        return self.send_json(400, {"ok": False, "error": "请求体不是合法 JSON"})
                     text = body.decode("utf-8", "replace")
+
+            if not (text or "").strip() and not files_list:
+                return self.send_json(400, {"ok": False, "error": "内容不能为空"})
 
             record = write_record(route, text, files_list=files_list, client_geo=client_geo)
             # 有定位就在后台补小区/路口（inbox 记录由归档线程内部先补，避免抢文件）

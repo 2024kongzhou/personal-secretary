@@ -4,6 +4,25 @@
 
 ---
 
+## [v0.9.52] - 2026-12-28
+### 修复 (Fixed) —— 畸形 JSON 请求返回 500
+POST 体不是合法 JSON 时，`reminders / polish / jarvis / projects / accounts / import` 直接抛异常返回 **500**（带堆栈信息）。
+→ 给各分支的 `except` 加 `isinstance(e, json.JSONDecodeError)` → 返回 **400「请求体不是合法 JSON」**（共 11 处）。
+
+### 修复 (Fixed) —— capture 把畸形请求存成空记录
+`/api/capture` 声明 `Content-Type: application/json` 但解析失败时，会退化成把原始 body 当纯文本存一条记录；空内容也照存（测试时确实多出一条空 inbox 记录）。
+→ JSON 解析失败直接 400；`text` 为空且没有文件也 400「内容不能为空」。
+
+### 实测
+- 畸形 JSON：`reminders/config/ask/polish/jarvis/projects/accounts/import/backup` → 全部 400（原 6 个是 500）
+- capture：畸形 JSON 400、空体 400、正常文本 201
+- 无 token 访问 13 个接口 → 401，连续失败 5 次后 429（认证限流生效）
+- 冒烟测试 31/31 通过
+- 8 个页面：无 JS 错误、无横向溢出
+- 主题 4 种切换 + 刷新保留 ✅；字号保存 ✅
+- 登录表单：错 token → 清 token 回登录页；正确 token → 进首页 ✅
+- 项目进度调整（0→45→0）✅
+
 ## [v0.9.51] - 2026-12-28
 ### 优化 (Improved) —— AI 分析期间的等待提示
 收件箱提交后 `await /api/records/{id}/analyze` 实测要 **47 秒**（推理模型），这段时间界面上只有一个 2.6 秒的 toast，之后是空白——看起来像卡死。
