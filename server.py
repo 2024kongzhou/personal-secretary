@@ -72,9 +72,34 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)
 LF_DIR = DATA_DIR / "liangfang"
 LF_REC = LF_DIR / "records"
 LF_IMG = LF_DIR / "images"
+LF_FILES = LF_DIR / "files"
 LF_REC.mkdir(parents=True, exist_ok=True)
 LF_IMG.mkdir(parents=True, exist_ok=True)
+LF_FILES.mkdir(parents=True, exist_ok=True)
 LF_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+LF_FOLDER_PART = re.compile(r"^[\w\u4e00-\u9fff .\-]{1,40}$")
+
+
+def _lf_safe_folder(name):
+    """量房宝 NAS 文件夹：相对路径，支持 a/b 多级；拒绝 .. 和非法字符。"""
+    name = str(name or "量房宝").strip().strip("/")
+    parts = [x for x in name.split("/") if x]
+    if not parts or len(parts) > 4:
+        raise ValueError("文件夹名不合法")
+    for x in parts:
+        if x in (".", "..") or not LF_FOLDER_PART.match(x):
+            raise ValueError("文件夹名不合法")
+    return "/".join(parts)
+
+
+def _lf_safe_filename(name):
+    name = str(name or "").replace("\\", "/").split("/")[-1].strip()
+    name = re.sub(r'[\\:*?"<>|]', "-", name)
+    if not name or len(name) > 80:
+        raise ValueError("文件名不合法")
+    if not name.lower().endswith((".jpg", ".jpeg", ".png")):
+        name += ".jpg"
+    return name
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -2040,6 +2065,17 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         try:
+            if path == "/api/liangfang/folders":
+                folders = []
+                if LF_FILES.is_dir():
+                    for d in sorted(LF_FILES.iterdir()):
+                        if d.is_dir():
+                            folders.append(d.name)
+                            for sub in sorted(d.iterdir()):
+                                if sub.is_dir():
+                                    folders.append(d.name + "/" + sub.name)
+                return self.send_json(200, {"ok": True, "folders": folders})
+
             if path == "/api/liangfang/list":
                 recs = []
                 for f in sorted(LF_REC.glob("*.json")):
@@ -2053,7 +2089,7 @@ class Handler(BaseHTTPRequestHandler):
                         "createdAt": d.get("createdAt") or 0,
                         "syncedAt": d.get("syncedAt") or 0,
                         "annotations": len(d.get("annotations") or []),
-                        "hasImage": (LF_IMG / (f.stem + ".jpg")).is_file(),
+                        "hasImage": (LF_FILES / str(d.get("folder") or "量房宝") / (f.stem + ".jpg")).is_file() or (LF_IMG / (f.stem + ".jpg")).is_file(),
                     })
                 recs.sort(key=lambda r: r.get("createdAt") or 0, reverse=True)
                 return self.send_json(200, {"ok": True, "records": recs})
@@ -2167,7 +2203,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.12", "capture": "L0",
+                    "version": "0.1.13", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2270,7 +2306,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.12",
+                    "version": "0.1.13",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2385,14 +2421,44 @@ class Handler(BaseHTTPRequestHandler):
                 raw = base64.b64decode(m.group(2))
                 if len(raw) > 12 * 1024 * 1024:
                     return self.send_json(413, {"ok": False, "error": "图片超过 12MB"})
-                (LF_IMG / (rec_id + ".jpg")).write_bytes(raw)
+                folder = _lf_safe_folder(body.get("folder") or "量房宝")
+                dest = LF_FILES / folder
+                dest.mkdir(parents=True, exist_ok=True)
+                (dest / (rec_id + ".jpg")).write_bytes(raw)
                 meta = {k: body.get(k) for k in ("id", "project", "createdAt", "w", "h",
                                                 "annotations", "calibration", "thumb")}
                 meta["id"] = rec_id
+                meta["folder"] = folder
                 meta["syncedAt"] = int(time.time())
                 (LF_REC / (rec_id + ".json")).write_text(
                     json.dumps(meta, ensure_ascii=False), encoding="utf-8")
                 return self.send_json(200, {"ok": True, "id": rec_id, "size": len(raw)})
+            except Exception as e:
+                return self.send_json(500, {"ok": False, "error": str(e)})
+
+        if path == "/api/liangfang/photo":
+            """把带标注/水印的成品 JPEG 存到 NAS 指定文件夹。"""
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 30 * 1024 * 1024:
+                    return self.send_json(413, {"ok": False, "error": "请求体过大或为空"})
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                folder = _lf_safe_folder(body.get("folder") or "量房宝")
+                filename = _lf_safe_filename(body.get("filename") or "liangfang.jpg")
+                m = re.match(r"^data:image/(jpeg|jpg|png);base64,(.+)$", str(body.get("image") or ""), re.S)
+                if not m:
+                    return self.send_json(400, {"ok": False, "error": "image 不是合法图片"})
+                raw = base64.b64decode(m.group(2))
+                if len(raw) > 15 * 1024 * 1024:
+                    return self.send_json(413, {"ok": False, "error": "图片超过 15MB"})
+                dest = LF_FILES / folder
+                dest.mkdir(parents=True, exist_ok=True)
+                (dest / filename).write_bytes(raw)
+                rel = "liangfang/files/" + folder + "/" + filename
+                return self.send_json(200, {"ok": True, "path": rel, "folder": folder,
+                                            "filename": filename, "size": len(raw)})
+            except ValueError as e:
+                return self.send_json(400, {"ok": False, "error": str(e)})
             except Exception as e:
                 return self.send_json(500, {"ok": False, "error": str(e)})
 

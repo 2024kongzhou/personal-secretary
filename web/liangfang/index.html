@@ -423,6 +423,21 @@ input[type=range]{width:100%;accent-color:var(--primary)}
         </div>
       </div>
       <div class="card" style="margin-top:14px">
+        <div class="sec-title" style="margin:0 0 10px">存储位置</div>
+        <div class="hint" style="text-align:left;margin-bottom:10px">点「保存」时，带标注的照片存到哪里。</div>
+        <div class="field"><label>保存方式</label>
+          <select id="setStorageMode">
+            <option value="local">本地（手机相册）</option>
+            <option value="nas">云端（NAS 文件夹）</option>
+          </select>
+        </div>
+        <div class="field" id="nasFolderBox"><label>NAS 文件夹（可自主指定，支持 量房宝/滨州 多级）</label>
+          <input type="text" id="setNasFolder" list="nasFolderList" placeholder="量房宝">
+          <datalist id="nasFolderList"></datalist>
+        </div>
+        <div class="hint" id="nasFolderHint" style="text-align:left;margin-top:6px"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
         <div class="sec-title" style="margin:0 0 10px">数据备份</div>
         <div class="hint" style="text-align:left;margin-bottom:10px">照片与标注仅保存在本机浏览器。换手机或清理缓存前，请先导出备份文件。</div>
         <div style="display:flex;gap:8px">
@@ -526,7 +541,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
 (function(){
   const $ = id => document.getElementById(id);
   const COLORS = ['#e53935','#1565c0','#2e7d32','#ef6c00'];
-  const DEF = { project:'默认项目', footer:'', watermark:true, unit:'mm', pxPerCm:38,
+  const DEF = { project:'默认项目', footer:'', watermark:true, unit:'mm', pxPerCm:38, storage:{mode:'local', folder:'量房宝'},
     wm:{ on:true, pos:'tl', style:'dark', size:24, opacity:65,
       fields:{brand:true,phone:false,custom:false,qr:false},
       brandText:'', phoneText:'', customText:'', qrText:'',
@@ -534,6 +549,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
       site:{ask:true,pos:'br',opacity:65} } };
   function mergeSettings(raw){
     const s=Object.assign({},DEF,raw||{});
+    s.storage=Object.assign({},DEF.storage,(raw&&raw.storage)||{});
     const w=Object.assign({},DEF.wm,(raw&&raw.wm)||{});
     w.fields=Object.assign({},DEF.wm.fields,(raw&&raw.wm&&raw.wm.fields)||{});
     w.time=Object.assign({},DEF.wm.time,(raw&&raw.wm&&raw.wm.time)||{});
@@ -726,6 +742,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     cur=rec; selected=-1; draft=null; drag=null; chainAnchor=null; undoStack=[]; redoStack=[]; activePts.clear(); gesture=null;
     resetView(); setMode('dim');
     $('editorView').classList.add('active');
+    try{ syncStorageUI(); }catch(e){}
     $('edProject').textContent=rec.project+' · '+fmtDate(rec.createdAt);
     loadImg(rec.image).then(im=>{ imgObj=im; canvas.width=rec.w; canvas.height=rec.h; updateStatus(); render(); });
   }
@@ -1524,6 +1541,18 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     selected=sel; render();
     const base=(cur.site&&cur.site.on!==false&&cur.site.community)?cur.site.community:(cur.project+'_'+fmtDate(cur.createdAt));
     const name=(base+'_'+fmtDate(cur.createdAt)).replace(/[\\/:*?"<>| ]/g,'-')+'.jpg';
+    if(settings.storage.mode==='nas'){
+      const tk=lfToken();
+      if(!tk){ toast('未登录小雅，无法存到 NAS，请先登录'); return; }
+      const folder=settings.storage.folder||'量房宝';
+      try{
+        const r=await fetch('/api/liangfang/photo',{method:'POST',headers:{'Authorization':'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({folder,filename:name,image:data})});
+        const j=await r.json();
+        if(j&&j.ok){ toast('已存到 NAS：'+folder+'/'+name); loadNasFolders(); return; }
+        toast('存 NAS 失败：'+(j&&j.error||'未知错误'));
+      }catch(e){ toast('存 NAS 失败：'+e.message); }
+      return;
+    }
     try{
       const blob=await (await fetch(data)).blob(), file=new File([blob],name,{type:'image/jpeg'});
       if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
@@ -1631,9 +1660,33 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     $('wmTextBox').classList.toggle('hidden',!f.custom);
     $('wmQrBox').classList.toggle('hidden',!f.qr);
   }
+  function syncStorageUI(){
+    const nas=settings.storage.mode==='nas';
+    $('nasFolderBox').classList.toggle('hidden',!nas);
+    $('nasFolderHint').classList.toggle('hidden',!nas);
+    if(nas) $('nasFolderHint').textContent='将存到 NAS：liangfang/files/'+((settings.storage.folder||'量房宝'))+'/';
+    const b=$('edExport'); if(b) b.textContent=nas?'保存到 NAS':'保存至相册';
+  }
+  $('setStorageMode').onchange=()=>{
+    settings.storage.mode=$('setStorageMode').value; saveSettings(); syncStorageUI(); toast('存储位置已切换');
+  };
+  $('setNasFolder').onchange=()=>{
+    settings.storage.folder=$('setNasFolder').value.trim().replace(/^\/+|\/+$/g,'')||'量房宝';
+    $('setNasFolder').value=settings.storage.folder; saveSettings(); syncStorageUI(); toast('NAS 文件夹已保存');
+  };
+  function loadNasFolders(){
+    const tk=lfToken(); if(!tk) return;
+    fetch('/api/liangfang/folders',{headers:{'Authorization':'Bearer '+tk}}).then(r=>r.json()).then(d=>{
+      const dl=$('nasFolderList'); if(!dl) return;
+      dl.innerHTML=(d.folders||[]).map(f=>'<option value="'+esc(f)+'">').join('');
+    }).catch(()=>{});
+  }
   function syncSettings(){
     const wm=settings.wm;
     $('setProject').value=settings.project; $('setUnit').value=settings.unit;
+    $('setStorageMode').value=(settings.storage&&settings.storage.mode)||'local';
+    $('setNasFolder').value=(settings.storage&&settings.storage.folder)||'量房宝';
+    syncStorageUI();
     $('wmOn').checked=wm.on;
     document.querySelectorAll('#wmPos button').forEach(b=>b.classList.toggle('on',b.dataset.pos===wm.pos));
     document.querySelectorAll('#wmStyle button').forEach(b=>b.classList.toggle('on',b.dataset.style===wm.style));
@@ -1741,7 +1794,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
         const res=await fetch('/api/liangfang/upload',{method:'POST',
           headers:{'Authorization':'Bearer '+tk,'Content-Type':'application/json'},
           body:JSON.stringify({id:rec.id,project:rec.project,createdAt:rec.createdAt,w:rec.w,h:rec.h,
-            annotations:rec.annotations,calibration:rec.calibration,image:rec.image,thumb:rec.thumb})});
+            annotations:rec.annotations,calibration:rec.calibration,image:rec.image,thumb:rec.thumb,folder:(settings.storage&&settings.storage.folder)||'量房宝'})});
         const j=await res.json();
         if(j&&j.ok) ok++; else fail++;
       }
@@ -1751,6 +1804,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     finally{ btn.disabled=false; btn.textContent=old; }
   }
   $('btnSyncNas').onclick=lfSyncNas;
+  loadNasFolders();
   $('btnClearAll').onclick=()=>{
     showModal('<h3>清空所有本机记录？</h3><div class="hint" style="text-align:left">将删除全部 '+allRecords.length+' 条量房照片与标注，不可恢复。建议先导出备份。</div><div class="modal-actions" style="margin-top:16px"><button class="btn gray" id="mNo">取消</button><button class="btn" id="mYes">全部清空</button></div>');
     $('mNo').onclick=closeModal;
