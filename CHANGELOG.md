@@ -4,6 +4,20 @@
 
 ---
 
+## [v0.1.12] - 2026-12-28
+### 新增 (Added) —— 量房宝独立域名
+- **https://lf.keyi.de5.net/** —— 根路径直接是量房宝（不再是 `/liangfang/` 子路径）
+  - cloudflared 新增 ingress：`lf.keyi.de5.net → http://127.0.0.1:18765`；DNS CNAME `lf.keyi.de5.net` → tunnel `23ecbafd-…`
+  - `server.py`：`Host` 以 `lf.` 开头且路径为 `/` 时改投 `liangfang/index.html`；`m.keyi.de5.net/liangfang/` 仍可用
+  - `lf.keyi.de5.net` 下没有 小雅 前端，所以不会加载小雅 PWA/缓存
+- **跨子域共享登录态**：`POST /api/session/cookie`（需 Bearer）下发 `xy_tk` Cookie（`Domain=.keyi.de5.net`，1 年，Secure）
+  - 小雅登录成功 / 每次 `bootAuth` 通过后自动调一次，所以「在 m.keyi.de5.net 登录过」→ lf 域打开量房宝点「同步到 NAS」直接可用
+  - 量房宝 `lfToken()`：先读 localStorage，没有再读 `xy_tk` Cookie
+- 实测：`lf.keyi.de5.net/` → 200，标题「量房宝 · 自用量房工作台」；lf 域无 localStorage token 时靠 Cookie 同步成功（toast「已同步 1 条到 NAS」）
+
+### 注意
+- 量房宝本机数据在**浏览器里按域名隔离**：之前存在 `m.keyi.de5.net/liangfang/` 下的记录不会出现在 `lf.keyi.de5.net`。建议先在 m 域点一次「同步到 NAS」，再用 lf 域（后续可加「从 NAS 恢复」把数据拉回新域）
+
 ## [v0.1.11] - 2026-12-28
 ### 新增 (Added) —— 量房宝数据上传 NAS
 - 后端 3 个接口（复用现有 Bearer token 鉴权）：

@@ -4631,6 +4631,7 @@
           if (d.ok) {
             document.getElementById('loginOverlay').style.display = 'none';
             _authExpiredNotified = false; // 重置401标志，让后续真实失效仍能提示
+            try { fetch('/api/session/cookie', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token } }); } catch(e) {}
             initApp();
             // 关键修复：登录成功后补拉首页核心数据（initApp 不含这几项，否则会卡在"失败/离线"）
             try { if (typeof switchNav === 'function') switchNav('dash'); } catch(e){}
@@ -7017,6 +7018,7 @@
       } catch (e) {
         // 网络异常时不拦，允许离线进入（避免误判）
       }
+      try { fetch('/api/session/cookie', { method: 'POST', headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } }); } catch(e) {}
       initApp();
       // 启动时补传离线期间存下的内容
       if (navigator.onLine !== false) setTimeout(() => { try { _oqFlush(); } catch (e) {} }, 1500);

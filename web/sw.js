@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.46.5-liangfang';
+const CACHE_NAME = 'xiaoya-v2.47.0-lfdomain';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

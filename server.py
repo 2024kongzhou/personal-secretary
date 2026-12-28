@@ -2167,7 +2167,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.11", "capture": "L0",
+                    "version": "0.1.12", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2270,7 +2270,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.11",
+                    "version": "0.1.12",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2310,7 +2310,10 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/"):
                 return self.send_json(404, {"ok": False, "error": "接口不存在"})
 
+            host = (self.headers.get("Host") or "").split(":")[0].lower()
             fpath = (path.lstrip("/") or "index.html")
+            if host.startswith("lf.") and fpath in ("index.html",):
+                fpath = "liangfang/index.html"
             if fpath in ("liangfang", "liangfang/"):
                 fpath = "liangfang/index.html"
             file = WEB_DIR / fpath
@@ -2347,6 +2350,25 @@ class Handler(BaseHTTPRequestHandler):
 
         if not self.require_auth():
             return
+
+        if path == "/api/session/cookie":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length > 0:
+                    self.rfile.read(length)
+                self.send_response(200)
+                self.send_header("Set-Cookie",
+                    "xy_tk=" + AUTH_TOKEN +
+                    "; Domain=.keyi.de5.net; Path=/; Max-Age=31536000; Secure; SameSite=Lax")
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "no-store")
+                body = json.dumps({"ok": True}).encode()
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            except Exception as e:
+                return self.send_json(500, {"ok": False, "error": str(e)})
 
         if path == "/api/liangfang/upload":
             try:

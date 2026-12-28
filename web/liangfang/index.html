@@ -1722,7 +1722,11 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     fr.readAsText(f);
   };
   // ---------- NAS 同步 ----------
-  function lfToken(){ return localStorage.getItem('xiaoya_token')||''; }
+  function lfToken(){
+    let t=localStorage.getItem('xiaoya_token')||'';
+    if(!t){ const m=document.cookie.match(/(?:^|; )xy_tk=([^;]+)/); if(m) t=decodeURIComponent(m[1]); }
+    return t;
+  }
   async function lfSyncNas(){
     const tk=lfToken();
     if(!tk){ toast('请先登录小雅后再同步'); return; }
