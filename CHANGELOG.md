@@ -4,6 +4,20 @@
 
 ---
 
+## [v0.1.09] - 2026-12-28
+### 新增 (Added)
+- **量房宝** 部署上线：`https://m.keyi.de5.net/liangfang/`（也可 `/liangfang`）
+  - 单文件 HTML（148KB），拍照 → 校准 → 标注尺寸/面积 → 生成量房单
+  - 数据全部存在本机 IndexedDB + localStorage，不上传服务器
+  - 静态资源免 token 访问（与首页一致），HTML 入口禁缓存
+
+### 改动 (Changed)
+- `server.py`：静态路由增加 `/liangfang` 与 `/liangfang/` → `web/liangfang/index.html`
+- `web/sw.js` 缓存名 → `xiaoya-v2.46.5-liangfang`
+
+### 说明
+- 这是外部（WorkBuddy）产出的页面，原样部署；代码审查结论见对话记录（2 处待修：导入备份的 `thumb` 未转义、localStorage 损坏会导致启动失败）
+
 ## [v0.1.08] - 2026-12-28
 ### 修复 (Fixed) —— 接口错误响应规范化
 - **未知 `/api/*` 路径返回 HTML 错误页**（GET 掉到静态文件 404、POST 走 `send_error(404)`）→ 现在统一返回 JSON `{"ok":false,"error":"接口不存在"}`（404）；静态资源 404 仍正常

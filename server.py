@@ -2143,7 +2143,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.08", "capture": "L0",
+                    "version": "0.1.09", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2246,7 +2246,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.08",
+                    "version": "0.1.09",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2287,6 +2287,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(404, {"ok": False, "error": "接口不存在"})
 
             fpath = (path.lstrip("/") or "index.html")
+            if fpath in ("liangfang", "liangfang/"):
+                fpath = "liangfang/index.html"
             file = WEB_DIR / fpath
             if not file.is_file() or not file.resolve().is_relative_to(WEB_DIR.resolve()):
                 return self.send_error(404)
