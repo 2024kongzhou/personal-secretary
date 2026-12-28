@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.44.0-fixtoken';
+const CACHE_NAME = 'xiaoya-v2.45.1-search';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

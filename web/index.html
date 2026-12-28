@@ -3906,14 +3906,30 @@
       const c = document.getElementById('gsList');
       if (!c) return;
       c.innerHTML = '<div style="text-align:center;padding:14px;color:var(--text-muted);font-size:12px;">搜索中…</div>';
+      const kl = kw.toLowerCase();
+      const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
       try {
-        const res = await fetch('/api/recent?limit=30&q=' + encodeURIComponent(kw));
-        const d = await res.json();
-        if (!d.ok || !(d.records || []).length) {
+        // 记录 + 待办 一起搜（之前只搜记录，搜「事项」关键词找不到）
+        const [d, rem] = await Promise.all([
+          fetch('/api/recent?limit=30&q=' + encodeURIComponent(kw)).then(r => r.json()).catch(() => ({})),
+          fetch('/api/reminders').then(r => r.json()).catch(() => ({}))
+        ]);
+        const recs = (d && d.records) || [];
+        const rems = ((rem && rem.reminders) || []).filter(x => String(x.content || '').toLowerCase().includes(kl));
+        let html = '';
+        if (rems.length) {
+          html += '<div style="font-size:12px;color:var(--text-muted);padding:6px 4px;">待办事项 (' + rems.length + ')</div>' +
+            rems.map(x => `<div class="note-card" style="padding:12px 14px;margin-bottom:8px;cursor:pointer;" onclick="closeGlobalSearch();switchNav('remind')">
+              <div style="font-weight:600;font-size:13.5px;color:var(--text-primary);word-break:break-all;">${esc(x.content || '')}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${x.due_time ? esc(String(x.due_time).replace('T', ' ')) : '待办事项'}${x.done ? ' · 已完成' : ''}</div>
+            </div>`).join('');
+        }
+        if (recs.length) html += recs.map(r => renderNoteCardItem(r)).join('');
+        if (!html) {
           c.innerHTML = '<div style="text-align:center;padding:18px;color:var(--text-muted);font-size:12px;">没找到相关记录</div>';
           return;
         }
-        c.innerHTML = d.records.map(r => renderNoteCardItem(r)).join('');
+        c.innerHTML = html;
       } catch (e) {
         c.innerHTML = '<div style="color:var(--danger-color);font-size:12px;">搜索失败</div>';
       }
