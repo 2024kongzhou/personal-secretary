@@ -20,6 +20,21 @@ FFMPEG = os.environ.get("FFMPEG_BIN", "ffmpeg")
 W, H, FPS = 640, 480, 15
 
 _state = {"frame": None, "ts": 0.0, "seq": 0, "fps": 0.0, "err": "", "since": time.time()}
+
+# 画质参数（实测：sharpness 60 边缘锐度 7.7 -> 12.3，再高会出过锐光晕；contrast 34 略提对比）
+CONTROLS = os.environ.get("CAMERA_CONTROLS", "sharpness=20,contrast=34,brightness=-24").split(",")
+
+
+def apply_controls():
+    """每次 ffmpeg 启动/重连都设一遍（设备重新枚举后控制项会回默认值）"""
+    args = ["v4l2-ctl", "-d", DEVICE]
+    for kv in CONTROLS:
+        if kv.strip():
+            args.append(f"--set-ctrl={kv.strip()}")
+    try:
+        subprocess.run(args, capture_output=True, timeout=8)
+    except Exception as e:
+        _state["err"] = f"controls: {e}"
 _cond = threading.Condition()
 
 
@@ -33,6 +48,7 @@ def _reader():
         "-f", "mjpeg", "-q:v", "6", "-",
     ]
     while True:
+        apply_controls()
         try:
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
         except Exception as e:
