@@ -295,24 +295,6 @@
       -webkit-backdrop-filter: blur(20px) saturate(180%);
       border-top: 0.5px solid var(--border-color);
     }
-    .hero-capture .hc-hint { margin-top: 4px; color: var(--text-secondary); font-size: 12px; opacity: 0.95; }
-    .hero-capture-box {
-      display: flex; align-items: center; gap: 12px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border-color);
-      border-radius: 28px;
-      padding: 15px 20px;
-      box-shadow: var(--card-shadow-hover), 0 0 0 3px rgba(180,83,9,0.06);
-    }
-    .hc-icon { color: var(--primary-color); display: inline-flex; flex-shrink: 0; }
-    .hc-placeholder {
-      flex: 1; font-size: 14.5px; color: var(--text-primary); font-weight: 600; line-height: 1.4;
-    }
-    .hc-hint {
-      text-align: center; font-size: 12px; color: var(--text-secondary); margin-top: 10px;
-      letter-spacing: 0.3px;
-    }
-    [data-theme="vibrant"] .hero-capture-box { border-radius: 12px; }
 
     /* 行情区: 横排一行,竖线分隔,数值用主题强调色(对标效果图) */
     .brief-market-row {
@@ -437,12 +419,6 @@
       background: var(--primary-color);
     }
 
-    /* 天气大字温度（概念图 B/D 大字主导） */
-    .brief-temp {
-      font-size: 34px; font-weight: 800; line-height: 1;
-      color: var(--text-primary); letter-spacing: -1px;
-    }
-
     /* 日报聚合卡 + 各卡片：大圆角 + 柔和带色阴影，浮起来 */
     body.dash-mode .note-card {
       border-radius: var(--radius-xl, 20px);
@@ -547,16 +523,6 @@
       bottom: -120px; left: -80px;
       background: radial-gradient(circle, rgba(168,85,247,0.45), transparent 68%);
     }
-    /* 中部再加一个青色光斑，丰富层次 */
-    .bg-glow > .glow-mid {
-      position: absolute;
-      width: 300px; height: 300px;
-      top: 40%; left: 50%;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(56,189,248,0.4), transparent 70%);
-      filter: blur(80px);
-      opacity: 0.22;
-    }
     @keyframes float1 {
       0%,100% { transform: translate(0,0) scale(1); }
       50% { transform: translate(-30px,40px) scale(1.1); }
@@ -589,19 +555,6 @@
       cursor: pointer;
       border-bottom: 1px solid var(--border-light);
       margin-bottom: 12px;
-    }
-    .brand-mark {
-      width: 38px;
-      height: 38px;
-      flex: 0 0 38px;
-      display: grid;
-      place-items: center;
-      color: #fff;
-      background: linear-gradient(135deg, var(--primary-color), var(--primary-strong));
-      border-radius: 10px;
-      box-shadow: 0 6px 16px var(--primary-light);
-      font-size: 19px;
-      font-weight: 800;
     }
     .brand-copy {
       min-width: 0;
@@ -938,10 +891,6 @@
       grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
       gap: 16px;
     }
-    #dashAssetFlowContainer.view-card .asset-card {
-      border-radius: 12px;
-      padding: 14px;
-    }
 
     .notes-grid {
       display: grid;
@@ -952,11 +901,6 @@
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
       gap: 16px;
-    }
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-      gap: 14px;
     }
 
     /* 核心 Note 卡片 (对齐 Notepad .note-card) — 毛玻璃质感 */
@@ -1030,35 +974,6 @@
       font-size: 12px;
       font-weight: 600;
       display: inline-block;
-    }
-
-    /* 金刚区卡片 */
-    .action-tile {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: var(--card-shadow);
-    }
-    .action-tile:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--card-shadow-hover);
-      border-color: var(--primary-color);
-    }
-    .tile-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: var(--primary-light);
-      color: var(--primary-color);
-      display: grid;
-      place-items: center;
-      font-size: 22px;
     }
 
     /* 表单组件 */
@@ -1353,13 +1268,6 @@
       font-weight: 700;
     }
 
-.voice-hint {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 8px;
-      font-weight: 500;
-    }
-
     /* ==========================================================================
        4. 查看模式 (Note View) 与 编辑模式 (Note Edit) 对齐 Notepad NotesView.vue
        ========================================================================== */
@@ -1500,7 +1408,7 @@
         max-width: 100vw;
         overflow-x: hidden;
       }
-      .grid-4, .grid-2 { 
+      .grid-2 { 
         grid-template-columns: 1fr; 
         gap: 10px; 
       }
@@ -1717,18 +1625,6 @@
         display: flex;
         flex-direction: column;
       }
-      .note-modal-body {
-        flex: 1;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-      }
-
-      /* 金刚区 & 录音按钮触控优化 */
-      .record-big-btn {
-        width: 80px !important;
-        height: 80px !important;
-        font-size: 32px !important;
-      }
     }
 
     /* 极小屏幕（iPhone SE / 窄屏小手机 <= 375px）微调 */
@@ -1826,17 +1722,6 @@
   color: #e2e8f0;
   white-space: pre-wrap;
 }
-.receipt-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.3);
-}
 
 
     /* 高级毛玻璃与交互动效强化 */
@@ -1853,17 +1738,6 @@
       -webkit-backdrop-filter: blur(20px) saturate(180%);
       background: var(--bg-glass) !important;
       border-bottom: 0.5px solid var(--border-color) !important;
-    }
-
-    .action-tile {
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-      border-radius: var(--radius-lg) !important;
-      border: 1px solid var(--border-color) !important;
-      background: var(--surface-elevated) !important;
-      box-shadow: var(--card-shadow) !important;
-    }
-    .action-tile:active {
-      transform: scale(0.97) !important;
     }
 
     .note-card {
@@ -1974,7 +1848,6 @@
 
       /* 3) KPI 副信息 */
       .kpi-tile { position: relative; }
-      .kpi-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 3px; }
 
       /* 4) 骨架屏 */
       .wb-skeleton {
@@ -1983,20 +1856,6 @@
         border-radius: 8px;
       }
       .wb-skel-line { height: 12px; margin: 8px 0; }
-
-      /* 5) 空状态 */
-      .wb-empty {
-        display: flex; flex-direction: column; align-items: center;
-        padding: 36px 16px; text-align: center; color: var(--text-muted);
-      }
-      .wb-empty .wb-empty-ico {
-        width: 52px; height: 52px; border-radius: 16px;
-        background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center;
-        margin-bottom: 12px; color: var(--text-muted);
-      }
-      .wb-empty .wb-empty-ico svg { width: 26px; height: 26px; }
-      .wb-empty b { font-size: 14px; color: var(--text-secondary); font-weight: 600; }
-      .wb-empty p { font-size: 12px; margin: 6px 0 14px; }
 
       /* 6) 内容宽度上限（超宽屏不无限拉伸） */
       .content-container { max-width: 1080px; margin-left: auto; margin-right: auto; }
@@ -3239,13 +3098,6 @@
       }catch(e){}
     }
     // FAB 点击：跳到速记页并聚焦输入框
-    function fabQuickCapture(){
-      switchNav('inbox');
-      setTimeout(()=>{
-        const ta = document.getElementById('inboxInput');
-        if(ta){ ta.focus(); ta.scrollIntoView({behavior:'smooth',block:'center'}); }
-      },120);
-    }
     let currentRecordId = null;
     let mediaRecorder = null;
     let audioChunks = [];
@@ -3386,24 +3238,6 @@
     }
 
     /* 打开首页：让他先说一句（过期待办 > 今天 > 最近一件 > 没安排） */
-    async function loadJarvisBrief() {
-      const thread = document.getElementById('jarvisThread');
-      if (!thread || thread.childElementCount > 0) return;
-      try {
-        const r = await fetch('/api/jarvis-brief', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') },
-          body: '{}'
-        });
-        const d = await r.json();
-        if (!d || !d.ok) return;
-        let line = d.line || '';
-        if (Array.isArray(d.items) && d.items.length) {
-          line += '\n' + d.items.map(it => '· ' + it.content + (it.due_time ? '  ' + String(it.due_time).replace('T', ' ') : '')).join('\n');
-        }
-        if (line) jbPush(line, 'bot');
-      } catch (e) {}
-    }
 
     /* 语音：录真实音频 + HUD 计时 + 实时转文字，停止后明确告诉用户录了什么 */
     let _jbRecording = false;
@@ -3872,7 +3706,6 @@
           const up = document.getElementById('briefingUpdateTime');
           if (up) up.innerText = d.updated_at ? ('更新于 ' + d.updated_at) : '';
           briefingLoaded = true;
-          // loadSparks();  // 走势图已移除,不再拉取分时数据
         })
         .catch(() => {
           clearTimeout(timer);
@@ -3882,34 +3715,6 @@
         });
     }
 
-    /* 行情迷你走势图: 拉 /api/spark, 往每个 .mkt-spark 画 SVG 折线(红涨绿跌) */
-    function loadSparks() {
-      const nodes = document.querySelectorAll('#dailyBriefingCard .mkt-spark');
-      if (!nodes.length) return;
-      fetch('/api/spark', { headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('xiaoya_token') || '') } })
-        .then(r => r.json())
-        .then(d => {
-          if (!d.ok || !d.sparks) return;
-          nodes.forEach(node => {
-            const name = node.dataset.name;
-            const up = node.dataset.up === '1';
-            const arr = d.sparks[name];
-            if (!arr || arr.length < 2) return;
-            const stroke = up ? '#e5484d' : '#30a46c';
-            const min = Math.min(...arr), max = Math.max(...arr);
-            const range = (max - min) || 1;
-            const W = 100, H = 26, n = arr.length;
-            const pts = arr.map((v, i) => {
-              const x = (i / (n - 1)) * W;
-              const y = H - 3 - ((v - min) / range) * (H - 6);
-              return x.toFixed(1) + ',' + y.toFixed(1);
-            }).join(' ');
-            node.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" style="width:100%;height:26px;display:block;overflow:visible;">' +
-              '<polyline points="' + pts + '" fill="none" stroke="' + stroke + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-          });
-        })
-        .catch(() => {});  // 走势失败静默,不影响行情数字展示
-    }
 
     function renderBriefing(d) {
       let html = '';
@@ -5927,10 +5732,6 @@
         </div>
       `).join('');
     }
-    async function promptAddProjectDirect() {
-      const name = prompt('请输入新项目名称 (如：阳光花园二期、滨州物流园)：');
-      if (name && name.trim()) await executeAddProject(name.trim());
-    }
     async function addProjectAction() {
       const input = document.getElementById('newProjectNameInput');
       const val = (input ? input.value : '').trim();
@@ -6184,14 +5985,6 @@
     /* 数据捕获 */
     /* ===== 首页快速捕获：点底部栏弹出，AI 分拣结果就地显示，可一键确认/纠正 ===== */
     let qcCurrentRecordId = null;
-    function openQuickCapture() {
-      document.getElementById('qcResult').classList.add('hidden');
-      document.getElementById('qcInput').value = '';
-      document.getElementById('qcFileName').innerText = '';
-      selectedFilesMap['qc'] = [];
-      document.getElementById('quickCaptureSheet').classList.remove('hidden');
-      setTimeout(() => { const t = document.getElementById('qcInput'); if (t) t.focus(); }, 120);
-    }
     function closeQuickCapture(event) {
       if (event && event.target !== document.getElementById('quickCaptureSheet')) return;
       document.getElementById('quickCaptureSheet').classList.add('hidden');
@@ -6745,7 +6538,6 @@
        全能多模态资产编辑工作台逻辑 (时间线列表、精简展示、点击展开、录音带文本)
        ========================================================================== */
     let currentDashboardAssetFilter = 'all';
-    let dashAssetDebounceTimer = null;
     let allLoadedDashboardRecords = [];
     let currentAssetViewMode = localStorage.getItem('assetViewMode') || 'list';
 
@@ -6818,25 +6610,7 @@
       }
     }
 
-    function filterDashboardAssets(type) {
-      currentDashboardAssetFilter = type;
-      ['all', 'audio', 'image', 'text'].forEach(t => {
-        const btn = document.getElementById('assetTab-' + t);
-        if (btn) {
-          if (t === type) btn.classList.add('active');
-          else btn.classList.remove('active');
-        }
-      });
-      renderDashboardAssetCards();
-    }
 
-    function debounceDashAssetSearch() {
-      clearTimeout(dashAssetDebounceTimer);
-      dashAssetDebounceTimer = setTimeout(() => {
-        const kw = (document.getElementById('dashAssetSearch').value || '').trim();
-        loadDashboardAssetFlow(kw);
-      }, 350);
-    }
 
     function renderDashboardAssetCards() {
       const container = document.getElementById('dashAssetFlowContainer');

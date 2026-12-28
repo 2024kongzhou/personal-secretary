@@ -24,7 +24,6 @@ import math
 import gzip
 import hmac
 import logging
-import subprocess
 from logging.handlers import RotatingFileHandler
 from datetime import datetime, timezone, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -86,7 +85,6 @@ logger = logging.getLogger("personal-secretary")
 # ========== 今日简报 (实时行情/天气/新闻) ==========
 # 铁律: 所有数据必须来自真实接口,任何失败如实标注,绝不编造/模拟/猜测
 BRIEFING_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
-EM_DOMAINS = ["push2delay.eastmoney.com", "push2his.eastmoney.com", "push2.eastmoney.com"]
 _news_cache = {"data": None, "ts": 0, "ttl": 1800}  # 新闻缓存30分钟
 
 def _http_get_json(url, timeout=10):
@@ -95,35 +93,9 @@ def _http_get_json(url, timeout=10):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8", "ignore"))
 
-def _em_quote(secid):
-    """东方财富实时行情 — 用 curl 抓(绕过东财对Python urllib的TLS指纹封锁),失败抛异常"""
-    last_err = None
-    for dom in EM_DOMAINS:
-        url = f"https://{dom}/api/qt/stock/get?fltt=2&invt=2&fields=f43,f57,f58,f60,f170,f171&secid={secid}"
-        for _ in range(2):
-            try:
-                raw = subprocess.run(
-                    ["curl", "-s", "-m", "8", "-A",
-                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", url],
-                    capture_output=True, text=True, timeout=12
-                ).stdout
-                d = json.loads(raw).get("data")
-                if d and d.get("f43") not in (None, "-"):
-                    return {
-                        "name": d.get("f58"), "code": d.get("f57"),
-                        "price": d.get("f43"), "change_pct": d.get("f170"),
-                        "ok": True
-                    }
-                break
-            except Exception as e:
-                last_err = e
-                time.sleep(0.4)
-    raise RuntimeError(f"行情获取失败 {secid}: {last_err}")
 
-QUOTE_PROXY = "http://172.17.0.1:18766/quote-api?token=xyq_2026_kongzhou"
 QUOTE_ORDER = ["上证指数", "恒生指数", "COMEX黄金", "COMEX白银"]
 _quote_cache = {"ts": 0, "quotes": None}
-_spark_cache = {"ts": 0, "sparks": None}
 
 
 # ========== 本地多源容灾(A股实时,国内直连,不依赖甲骨文) ==========
@@ -307,150 +279,6 @@ def _get_quotes():
     return result
 
 
-def _get_quotes_direct():
-    """降级: 直连东财(容器网络恢复时用)。"""
-    specs = [("上证指数", "1.000001"), ("COMEX黄金", "101.GC00Y"),
-             ("COMEX白银", "101.SI00Y"), ("布伦特原油", "112.B00Y"),
-             ("NYMEX原油", "102.CL00Y")]
-    quotes = [None] * len(specs)
-    def fetch_one(i, name, secid):
-        try:
-            quotes[i] = _em_quote(secid)
-        except Exception:
-            quotes[i] = {"name": name, "ok": False, "error": "获取失败"}
-    threads = [threading.Thread(target=fetch_one, args=(i, n, s))
-               for i, (n, s) in enumerate(specs)]
-    for t in threads: t.start()
-    for t in threads: t.join(timeout=20)
-    for i, (n, _) in enumerate(specs):
-        if quotes[i] is None:
-            quotes[i] = {"name": n, "ok": False, "error": "获取超时"}
-    return quotes
-
-def _em_spark(secid):
-    """东方财富当天分时走势 — 供迷你折线图(sparkline),用 curl 抓,返回降采样价格数组"""
-    for dom in EM_DOMAINS:
-        url = f"https://{dom}/api/qt/stock/trends2/sse?fields1=f1,f2,f3&fields2=f51,f53&iscr=0&ndays=1&secid={secid}"
-        try:
-            raw = subprocess.run(
-                ["curl", "-s", "-m", "8", "-A",
-                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", url],
-                capture_output=True, text=True, timeout=12
-            ).stdout
-            data = json.loads(raw).get("data")
-            trends = data.get("trends") if data else None
-            if not trends:
-                continue
-            # trends 形如 ["09:30,3245.60", ...] 取价格
-            prices = []
-            for t in trends:
-                parts = t.split(",")
-                if len(parts) >= 2:
-                    try:
-                        prices.append(float(parts[1]))
-                    except ValueError:
-                        pass
-            if len(prices) < 8:
-                continue
-            # 降采样到 ~28 点,便于画折线
-            step = max(1, len(prices) // 28)
-            spark = prices[::step]
-            if spark[-1] != prices[-1]:
-                spark.append(prices[-1])
-            return spark
-        except Exception:
-            continue
-    return None
-
-def _get_sparks():
-    """分时走势 — 全本地直连(不依赖甲骨文)。
-    上证: 腾讯分钟线 → 新浪分钟线;黄金/白银: 新浪日内数据点。缓存120s。"""
-    now = time.time()
-    if _spark_cache["sparks"] is not None and now - _spark_cache["ts"] < 120:
-        return _spark_cache["sparks"]
-    final = {}
-    # 上证走势: 新浪5分钟K(实测28点稳) → 腾讯分钟线兜底(双源容灾)
-    sh_spark = _spark_sina("sh000001") or _spark_tencent("sh000001")
-    if len(sh_spark) >= 8:
-        final["上证指数"] = _downsample(spark_arr=sh_spark)
-    # 港股走势: 腾讯分钟线(hkHSI恒指,国内直连)
-    hk_spark = _spark_tencent("hkHSI")
-    if len(hk_spark) >= 8:
-        final["恒生指数"] = _downsample(spark_arr=hk_spark)
-    # 黄金/白银: 新浪日内数据点(开/高/低/现,本地直连)
-    for nm, code in (("COMEX黄金", "hf_GC"), ("COMEX白银", "hf_SI")):
-        pts = _spark_sina_intraday(code)
-        if len(pts) >= 4:
-            final[nm] = pts
-    if final:
-        _spark_cache["sparks"], _spark_cache["ts"] = final, now
-    return final
-
-
-def _downsample(spark_arr, n=28):
-    arr = spark_arr
-    if len(arr) <= n:
-        return arr
-    step = len(arr) // n
-    s = arr[::step]
-    if s[-1] != arr[-1]:
-        s.append(arr[-1])
-    return s
-
-
-def _spark_tencent(code):
-    """腾讯分钟线走势(A股/港股国内直连)。返回收盘价数组。
-    分钟线 data 是字符串数组: ["0930 价 成交量 额", "0931 ...", ...]"""
-    try:
-        raw = _http_get_text(
-            f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={code}")
-        # 整个数组: "data":["...","...",...]
-        m = re.search(r'"data":\[(.*?)\]', raw, re.S)
-        if not m:
-            return []
-        pts = []
-        for item in re.findall(r'"([^"]*)"', m.group(1)):
-            parts = item.split(" ")
-            if len(parts) >= 2:
-                try:
-                    pts.append(float(parts[1]))
-                except Exception:
-                    pass
-        return pts
-    except Exception:
-        return []
-
-
-def _spark_sina(code):
-    """新浪5分钟K线走势(A股国内直连)。"""
-    try:
-        raw = _http_get_text(
-            "https://quotes.sina.cn/cn/api/json_v2.php/CN_MarketDataService.getKLineData"
-            f"?symbol={code}&scale=5&ma=no&datalen=28")
-        arr = json.loads(raw)
-        return [float(x["close"]) for x in arr if x.get("close")]
-    except Exception:
-        return []
-
-
-def _spark_sina_intraday(code):
-    """新浪外盘(黄金/白银)日内数据点: 昨结算→开→低→高→现,画简化日内走势。
-    hf_ 字段: [0]现 [2]开 [4]高 [5]低 [8]昨结算。"""
-    try:
-        raw = _http_get_text(f"https://hq.sinajs.cn/list={code}",
-                             ref="https://finance.sina.com.cn")
-        f = re.search(r'hq_str_\w+="([^"]*)"', raw).group(1).split(",")
-        cur, high, low, prev, opn = f[0], f[4], f[5], f[8], f[2]
-        vals = [prev, opn, low, high, cur]
-        pts = []
-        for v in vals:
-            try:
-                pts.append(float(v))
-            except Exception:
-                pass
-        return pts
-    except Exception:
-        return []
 
 def _lunar_info(dt=None):
     """农历日期 + 当天节气/节日（**只在当天显示**，像纸质月份牌）。
@@ -1971,7 +1799,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.9.54"
+    server_version = "PersonalSecretary/0.9.55"
 
     def log_message(self, fmt, *args):
         return
@@ -2216,7 +2044,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.9.54", "capture": "L0",
+                    "version": "0.9.55", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2277,14 +2105,6 @@ class Handler(BaseHTTPRequestHandler):
                     "updated_at": datetime.now().strftime("%H:%M"),
                 })
 
-            if path == "/api/spark":
-                """各指数当天分时走势(迷你折线图数据),失败项省略"""
-                try:
-                    sparks = _get_sparks()
-                    return self.send_json(200, {"ok": True, "sparks": sparks})
-                except Exception as e:
-                    logger.warning(f"走势获取失败: {e}")
-                    return self.send_json(200, {"ok": False, "sparks": {}})
 
             if path == "/api/config":
                 cfg = load_config()
@@ -2326,7 +2146,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.9.54",
+                    "version": "0.9.55",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],

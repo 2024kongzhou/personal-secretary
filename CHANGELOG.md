@@ -4,6 +4,28 @@
 
 ---
 
+## [v0.9.55] - 2026-12-28
+### 清理 (Chore) —— 删死代码、死文件、旧备份
+**后端 server.py（3264 → 3085 行，-179）**
+- 删掉已经下线的「走势图」整条链路：`/api/spark` 接口、`_get_sparks`、`_em_spark`、`_downsample`、`_spark_tencent`、`_spark_sina`、`_spark_sina_intraday`、`_spark_cache`
+- 删掉旧的东财行情兜底：`EM_DOMAINS`、`_em_quote`、`_get_quotes_direct`（行情早已全本地直连）
+- 删掉废弃的甲骨文代理常量 `QUOTE_PROXY`（18766 隧道已下线）
+- 随之删掉不再用到的 `import subprocess`
+
+**前端 web/index.html（7563 → 7478 行）**
+- 删 7 个没人调用的函数：`loadSparks`、`debounceDashAssetSearch`、`filterDashboardAssets`、`loadJarvisBrief`、`openQuickCapture`、`promptAddProjectDirect`、`fabQuickCapture`
+- 删 19 个没人用的 CSS 类（含 `@media` 里的），CSS 65.8KB → 60.9KB
+- 删注释掉的 `// loadSparks()` 调用
+
+**文件**
+- 删 `patch.py`（早期一次性打补丁脚本）、`ops/quote-proxy/`（甲骨文行情代理，已下线）、`docs/screenshots/`（11-24 的旧 UI 截图）
+- 删未跟踪的旧备份与日志：`server.py.bak-*`、`web/index.html.bak-*`（5 个）、`tunnel.log*`、`quick_tunnel.*`、`container-backup-20261222.json`、`__pycache__/`
+
+### 验证
+- `py_compile` ✓、两个 `<script>` 块 `node --check` ✓（花括号配平）
+- 冒烟测试 31/31 ✓
+- 8 个页面渲染无 JS 报错 ✓
+
 ## [v0.9.54] - 2026-12-28
 ### 改进 (Improved) —— 教育/汽车新闻源换成新浪垂直频道
 原来「教育」「汽车」走的是关键词筛选（从宽频道池里按词匹配），池子里教育类内容太少：**教育只有 2 条**。
