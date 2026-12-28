@@ -1799,7 +1799,7 @@ def _bg_autofile_by_id(record_id):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.1.00"
+    server_version = "PersonalSecretary/0.1.01"
 
     def log_message(self, fmt, *args):
         return
@@ -1819,6 +1819,11 @@ class Handler(BaseHTTPRequestHandler):
         if auth_header.startswith("Bearer "):
             token = auth_header[7:]
             return hmac.compare_digest(token, AUTH_TOKEN)
+        # 摄像头：<img> 加载流/抓帧带不了 Authorization 头，允许 ?token= 查询串（仅这两个路径）
+        if path.startswith("/api/camera/"):
+            tk = (parse_qs(urlparse(self.path).query).get("token") or [""])[0]
+            if tk:
+                return hmac.compare_digest(tk, AUTH_TOKEN)
         return False
 
     # ========== 商业级：登录失败限流 ==========
@@ -1924,6 +1929,61 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    # ---- 摄像头（宿主机 camera_service.py 提供 MJPEG 流，容器经网桥代理）----
+    CAMERA_SVC = os.environ.get("CAMERA_SVC_URL", "http://172.17.0.1:18900")
+
+    def _cam_proxy_json(self, sub):
+        try:
+            req = urllib.request.Request(self.CAMERA_SVC + sub)
+            with urllib.request.urlopen(req, timeout=5) as r:
+                body = r.read()
+            return self.send_json(200, json.loads(body.decode("utf-8", "ignore")))
+        except Exception as e:
+            return self.send_json(503, {"ok": False, "error": f"摄像头服务不可用: {e}"})
+
+    def _cam_snapshot(self):
+        try:
+            req = urllib.request.Request(self.CAMERA_SVC + "/snapshot")
+            with urllib.request.urlopen(req, timeout=8) as r:
+                data = r.read()
+        except Exception as e:
+            return self.send_json(503, {"ok": False, "error": f"摄像头不可用: {e}"})
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(data)
+        except Exception:
+            pass
+
+    def _cam_stream(self):
+        try:
+            req = urllib.request.Request(self.CAMERA_SVC + "/stream")
+            up = urllib.request.urlopen(req, timeout=10)
+        except Exception as e:
+            return self.send_json(503, {"ok": False, "error": f"摄像头不可用: {e}"})
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            while True:
+                chunk = up.read(4096)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                self.wfile.flush()
+        except Exception:
+            pass
+        finally:
+            try:
+                up.close()
+            except Exception:
+                pass
+
     def do_OPTIONS(self):
         self.send_response(204)
         self.set_cors_headers()
@@ -1942,6 +2002,13 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         try:
+            if path == "/api/camera/status":
+                return self._cam_proxy_json("/status")
+            if path == "/api/camera/snapshot":
+                return self._cam_snapshot()
+            if path == "/api/camera/stream":
+                return self._cam_stream()
+
             if path == "/api/logs":
                 log_entries = []
                 log_file = LOG_DIR / "app.log"
@@ -2044,7 +2111,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.00", "capture": "L0",
+                    "version": "0.1.01", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2146,7 +2213,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.00",
+                    "version": "0.1.01",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],

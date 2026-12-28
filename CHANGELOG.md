@@ -4,6 +4,17 @@
 
 ---
 
+## [v0.1.01] - 2026-12-28
+### 新增 (Added) —— USB 摄像头实时画面
+- 宿主机新增 `camera_service.py`（systemd: `xiaoya-camera.service`）：ffmpeg 把 `/dev/video0` 转 MJPEG（640×480 @15fps），在 `172.17.0.1:18900` 提供 `/stream`（MJPEG 实时流）/ `/snapshot`（单帧）/ `/status`
+- 后端新增 `/api/camera/stream`、`/api/camera/snapshot`、`/api/camera/status`（容器经网桥代理；`<img>` 带不了 Authorization 头，允许 `?token=` 查询串，仍校验）
+- 前端：「我的」页工具卡 + 收件箱新增「实时看」入口，弹层里看实时画面 + 一个「拍一张存进小雅」按钮（抓帧直接进收件箱走 AI 归类）
+
+### 实测
+- 宿主机服务：`/status` 返回 `ok:true, fps 12.6~14.9`；`/stream` 3 秒 31 帧
+- 容器侧：`/api/camera/snapshot` 200（33KB）、`/stream` 2 秒 31 帧、无 token 返回 401
+- 浏览器（走 m.keyi.de5.net 隧道）：弹层显示实时画面（640×480）、状态「实时 · 15 fps」；点「拍一张存进小雅」→ 生成 inbox 记录
+
 ## [v0.1.00] - 2026-12-28
 ### 版本号重置
 - 软件版本统一改为 **v0.1.00**（`server.py` 三处版本串、`web/sw.js` 缓存代号 `xiaoya-v2.41.0-v0100`、`README.md`、本 CHANGELOG、git tag）
