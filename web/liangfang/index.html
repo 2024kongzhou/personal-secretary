@@ -548,8 +548,12 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     s.wm=w;
     return s;
   }
-  let settings = mergeSettings(JSON.parse(localStorage.getItem('lf_settings')||'{}'));
-  let notes = JSON.parse(localStorage.getItem('lf_notes')||'{}');
+  function loadLS(k){
+    try{ const v=JSON.parse(localStorage.getItem(k)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; }
+    catch(e){ return {}; }
+  }
+  let settings = mergeSettings(loadLS('lf_settings'));
+  let notes = loadLS('lf_notes');
   const saveSettings = ()=>localStorage.setItem('lf_settings',JSON.stringify(settings));
   const saveNotes = ()=>localStorage.setItem('lf_notes',JSON.stringify(notes));
 
@@ -633,6 +637,8 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
   }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  // 只放行 canvas 生成的 dataURL 图片，防止导入备份时向 <img src> 注入属性
+  function safeThumb(s){ return (typeof s==='string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(s)) ? s : ''; }
 
   // ---------- 导航 ----------
   function switchTab(name){
@@ -1527,7 +1533,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     const div=document.createElement('div'); div.className='rec';
     const dims=r.annotations.filter(a=>a.type==='dim'&&a.value).length;
     const areas=r.annotations.filter(a=>a.type==='rect'&&a.label).length;
-    div.innerHTML='<img src="'+(r.thumb||'')+'"><div class="info"><b>'+esc(r.project)+'</b><small>'+fmtDate(r.createdAt)+' · '+dims+'尺寸'+(areas?' · '+areas+'面积':'')+(r.calibration?' · 已校准':'')+'</small></div><button class="del">删除</button>';
+    div.innerHTML='<img src="'+safeThumb(r.thumb)+'"><div class="info"><b>'+esc(r.project)+'</b><small>'+fmtDate(r.createdAt)+' · '+dims+'尺寸'+(areas?' · '+areas+'面积':'')+(r.calibration?' · 已校准':'')+'</small></div><button class="del">删除</button>';
     div.querySelector('.del').onclick=e=>{
       e.stopPropagation();
       showModal('<h3>删除这条记录？</h3><div class="hint" style="text-align:left">删除后无法恢复：'+esc(r.project)+' · '+fmtDate(r.createdAt)+'</div><div class="modal-actions" style="margin-top:16px"><button class="btn gray" id="mNo">取消</button><button class="btn" id="mYes">确认删除</button></div>');
@@ -1574,7 +1580,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     projects.forEach(p=>{
       const c=document.createElement('div'); c.className='proj-card';
       c.innerHTML='<div class="proj-head"><b>'+esc(p.name)+'</b><small>'+fmtDate(p.last)+'</small></div>'+
-        '<div class="proj-thumbs">'+p.thumbs.map(t=>'<img src="'+t+'">').join('')+'</div>'+
+        '<div class="proj-thumbs">'+p.thumbs.map(t=>'<img src="'+safeThumb(t)+'">').join('')+'</div>'+
         '<div class="proj-meta"><span><em>'+p.count+'</em> 张照片</span><span><em>'+p.dims+'</em> 处尺寸</span><span><em>'+p.areas+'</em> 处面积</span></div>';
       c.onclick=()=>{ openProject=p.name; renderProjects(); };
       box.appendChild(c);
@@ -1597,7 +1603,7 @@ input[type=range]{width:100%;accent-color:var(--primary)}
       const ds=r.annotations.filter(a=>a.type==='dim'&&a.value);
       const as=r.annotations.filter(a=>a.type==='rect'&&a.label);
       const ts=r.annotations.filter(a=>a.type==='text'&&a.text);
-      html+='<div class="sheet-rec"><div class="sheet-rec-head"><img src="'+(r.thumb||'')+'"><div><b>照片 '+(list.length-idx)+'</b><small>'+fmtDate(r.createdAt)+(r.calibration?' · 已校准':'')+'</small></div></div>';
+      html+='<div class="sheet-rec"><div class="sheet-rec-head"><img src="'+safeThumb(r.thumb)+'"><div><b>照片 '+(list.length-idx)+'</b><small>'+fmtDate(r.createdAt)+(r.calibration?' · 已校准':'')+'</small></div></div>';
       if(ds.length) html+='<div class="dim-tags">'+ds.map(a=>'<span class="dim-tag">'+esc(a.value)+(a.unit||'mm')+(a.note?' · '+esc(a.note):'')+'</span>').join('')+'</div>';
       if(as.length) html+='<div class="dim-tags">'+as.map(a=>'<span class="dim-tag area">'+esc(a.label)+'</span>').join('')+'</div>';
       if(ts.length) html+='<div class="dim-tags">'+ts.map(a=>'<span class="dim-tag note">'+esc(a.text)+'</span>').join('')+'</div>';
@@ -1695,7 +1701,11 @@ input[type=range]{width:100%;accent-color:var(--primary)}
       try{
         const d=JSON.parse(fr.result);
         if(!Array.isArray(d.records)) throw new Error('格式不正确');
-        for(const r of d.records) if(r&&r.id&&r.image) await idbPut(r);
+        for(const r of d.records){
+          if(!r||typeof r.id!=='string'||typeof r.image!=='string') continue;
+          if(!/^data:image\/[a-z0-9.+-]+;base64,/i.test(r.image)) continue;
+          await idbPut(Object.assign({},r,{thumb:safeThumb(r.thumb),annotations:Array.isArray(r.annotations)?r.annotations:[]}));
+        }
         if(d.settings){ settings=mergeSettings(d.settings); saveSettings(); }
         if(d.notes){ notes=Object.assign({},d.notes); saveNotes(); }
         await refreshLists(); syncSettings(); $('topProject').textContent=settings.project;
@@ -1745,7 +1755,10 @@ input[type=range]{width:100%;accent-color:var(--primary)}
     $('bubble').style.left='calc(50% + '+(g*1.4)+'px)';
   });
 
-  openDB().then(()=>refreshLists());
+  openDB().then(()=>refreshLists()).catch(()=>{
+    toast('本机存储不可用，量房数据无法保存');
+    const b=$('homeRecent'); if(b) b.innerHTML='<div class="empty">本机存储（IndexedDB）打不开<br>可能是隐私模式或存储空间不足</div>';
+  });
   window.addEventListener('resize',drawRuler);
 })();
 </script>

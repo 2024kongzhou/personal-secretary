@@ -4,6 +4,18 @@
 
 ---
 
+## [v0.1.10] - 2026-12-28
+### 修复 (Fixed) —— 量房宝代码审查问题
+- **存储型 XSS**：`recCard`/`renderProjects`/`openSheet` 三处 `<img src>` 直接拼 `thumb`，导入恶意备份可注入事件属性（同域可读小雅 token）。新增 `safeThumb()` 只放行 `data:image/...;base64,`，否则置空
+- **localStorage 损坏白屏**：`lf_settings`/`lf_notes` 的 `JSON.parse` 无 try/catch，坏数据直接抛错导致整个应用不初始化。改为 `loadLS()` 容错回退 `{}`
+- **IndexedDB 不可用静默失败**：`openDB().then()` 无 catch，隐私模式/配额满时首页永久空白。改为 catch 后 toast + 首页提示
+- **恢复备份不校验**：导入时只接受 `id` 为字符串、`image` 为合法 dataURL 的记录，`annotations` 归一为数组，`thumb` 走 `safeThumb`
+
+### 实测
+- 坏 `lf_settings`（`{bad json`）→ 页面仍正常打开（标题/首页正常）
+- IndexedDB 注入 `thumb='x" onerror="window.__xss=1'` → `window.__xss` 未触发，`<img src>` 为空
+- 注入记录已清理，恢复正常
+
 ## [v0.1.09] - 2026-12-28
 ### 新增 (Added)
 - **量房宝** 部署上线：`https://m.keyi.de5.net/liangfang/`（也可 `/liangfang`）
