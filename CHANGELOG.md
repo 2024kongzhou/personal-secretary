@@ -4,6 +4,18 @@
 
 ---
 
+## [v0.1.03] - 2026-12-28
+### 新增 (Added) —— 摄像头拍照 / 拍视频
+- `camera_service.py`：`POST /record/start`、`POST /record/stop`、`GET /record/status`；从自己的 MJPEG 流用 ffmpeg 录 H.264 mp4（`-crf 28 -preset ultrafast`，单段最长 120 秒），落盘 `data/camera/rec_<时间>.mp4`；停止发 SIGINT 让 ffmpeg 正常收尾 moov，时长用 ffprobe 取真实值
+- 后端：`POST /api/camera/record/start|stop`，stop 自动建一条 inbox 记录（文本「摄像头录像 时间」+ 视频附件）
+- 前端：实时看弹层按钮改为「拍照」「拍视频」；录像中按钮变「停止录制」并显示已录秒数；关弹层会自动停录并存档；详情弹层支持 `<video>` 播放视频，列表徽标显示「视频」
+
+### 实测
+- 宿主机：录 4 秒 → 520816 字节，ffprobe 时长 2.36s（含建流延迟）
+- 容器：record/start → 3 秒 → record/stop → 记录 `20261228-052840-ac8f73a0`，附件 `camera/rec_20261228-132837.mp4`（3.1 秒 / 396053 字节）
+- 浏览器：弹层按钮「关闭 / 拍照 / 拍视频」；点拍视频→「停止录制 | 录制中 4 秒（最长 120 秒）」；停止后生成 inbox 记录，详情里 `<video>` 可播放
+- 测试记录与录像文件已删除
+
 ## [v0.1.02] - 2026-12-28
 ### 优化 (Improved) —— 摄像头画质调优
 摄像头控制项只有亮度/对比度/饱和度/色调/gamma/增益/锐度/背光补偿，没有变焦（定焦 640×480，视角改不了）。

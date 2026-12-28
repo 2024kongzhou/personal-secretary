@@ -1984,6 +1984,37 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 pass
 
+    def _cam_proxy_post(self, sub, timeout=20):
+        try:
+            req = urllib.request.Request(self.CAMERA_SVC + sub, data=b"{}", method="POST")
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8", "ignore"))
+        except Exception as e:
+            return {"ok": False, "error": f"摄像头服务不可用: {e}"}
+
+    def _cam_record_start(self):
+        return self.send_json(200, self._cam_proxy_post("/record/start"))
+
+    def _cam_record_stop(self):
+        d = self._cam_proxy_post("/record/stop", timeout=30)
+        if not d.get("ok"):
+            return self.send_json(200, d)
+        rel = d.get("file") or ""
+        raw = DATA_DIR / rel
+        if not rel or not raw.exists():
+            return self.send_json(200, {"ok": False, "error": "录像文件不存在"})
+        text = "摄像头录像 " + datetime.now().strftime("%Y/%m/%d %H:%M:%S")
+        try:
+            rec = write_record("inbox", text, files_list=[{
+                "raw_path": raw,
+                "filename": d.get("name") or raw.name,
+                "content_type": "video/mp4",
+            }], client_geo={})
+        except Exception as e:
+            return self.send_json(200, {"ok": False, "error": f"保存录像失败: {e}"})
+        return self.send_json(200, {"ok": True, "id": rec.get("id"), "file": rel,
+                                    "duration": d.get("duration"), "size": d.get("size")})
+
     def do_OPTIONS(self):
         self.send_response(204)
         self.set_cors_headers()
@@ -2111,7 +2142,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.02", "capture": "L0",
+                    "version": "0.1.03", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2213,7 +2244,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.02",
+                    "version": "0.1.03",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2285,6 +2316,11 @@ class Handler(BaseHTTPRequestHandler):
 
         if not self.require_auth():
             return
+
+        if path == "/api/camera/record/start":
+            return self._cam_record_start()
+        if path == "/api/camera/record/stop":
+            return self._cam_record_stop()
 
         # ========== Passkey / WebAuthn 端点 ==========
         def _rp_id():

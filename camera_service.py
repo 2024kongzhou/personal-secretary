@@ -8,6 +8,7 @@
 import json
 import os
 import re
+import signal
 import subprocess
 import threading
 import time
@@ -18,6 +19,8 @@ BIND = os.environ.get("CAMERA_BIND", "172.17.0.1")
 PORT = int(os.environ.get("CAMERA_PORT", "18900"))
 FFMPEG = os.environ.get("FFMPEG_BIN", "ffmpeg")
 W, H, FPS = 640, 480, 15
+DATA_DIR = os.environ.get("CAMERA_DATA", "/vol1/1000/personal-secretary/data/camera")
+MAX_REC_SECONDS = int(os.environ.get("CAMERA_MAX_REC", "120"))
 
 _state = {"frame": None, "ts": 0.0, "seq": 0, "fps": 0.0, "err": "", "since": time.time()}
 
@@ -36,6 +39,87 @@ def apply_controls():
     except Exception as e:
         _state["err"] = f"controls: {e}"
 _cond = threading.Condition()
+
+# ---- 录像状态 ----
+_rec_lock = threading.Lock()
+_rec = {"proc": None, "name": None, "started": 0.0, "last": None}
+
+
+def _record_start():
+    """从自己的 MJPEG 流录一段 mp4（同一台设备不能被第二个 ffmpeg 打开，所以录流不录设备）"""
+    with _rec_lock:
+        if _rec["proc"] is not None and _rec["proc"].poll() is None:
+            return {"ok": False, "error": "正在录制中", "name": _rec["name"]}
+        os.makedirs(DATA_DIR, exist_ok=True)
+        name = time.strftime("rec_%Y%m%d-%H%M%S") + ".mp4"
+        out = os.path.join(DATA_DIR, name)
+        cmd = [
+            FFMPEG, "-y", "-hide_banner", "-loglevel", "error",
+            "-f", "mpjpeg", "-i", f"http://{BIND}:{PORT}/stream",
+            "-t", str(MAX_REC_SECONDS),
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", out,
+        ]
+        try:
+            p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        except Exception as e:
+            return {"ok": False, "error": f"录制启动失败: {e}"}
+        _rec["proc"] = p
+        _rec["name"] = name
+        _rec["started"] = time.time()
+        return {"ok": True, "name": name, "file": f"camera/{name}"}
+
+
+def _record_stop():
+    """停止录制并收尾 mp4（发 SIGINT 让 ffmpeg 正常写完 moov）"""
+    with _rec_lock:
+        p = _rec["proc"]
+        name = _rec["name"]
+        started = _rec["started"]
+        if p is None:
+            last = _rec["last"]
+            return {"ok": False, "error": "当前没有在录制", "last": last}
+        if p.poll() is None:
+            try:
+                p.send_signal(signal.SIGINT)
+                p.wait(timeout=10)
+            except Exception:
+                try:
+                    p.kill()
+                except Exception:
+                    pass
+        elapsed = round(time.time() - started, 1)
+        _rec["proc"] = None
+        _rec["name"] = None
+        path = os.path.join(DATA_DIR, name)
+        size = os.path.getsize(path) if os.path.exists(path) else 0
+        # 用 ffprobe 取真实时长（墙钟含建流延迟），拿不到就退回墙钟
+        dur = elapsed
+        try:
+            r = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                                "format=duration", "-of", "default=nw=1:nk=1", path],
+                               capture_output=True, timeout=8)
+            if r.returncode == 0 and r.stdout.strip():
+                dur = round(float(r.stdout.strip()), 1)
+        except Exception:
+            pass
+        last = {"name": name, "file": f"camera/{name}", "size": size,
+                "duration": dur, "path": path}
+        _rec["last"] = last
+        return {"ok": True, **last}
+
+
+def _record_status():
+    p = _rec["proc"]
+    active = p is not None and p.poll() is None
+    return {
+        "recording": active,
+        "elapsed": round(time.time() - _rec["started"], 1) if active else 0,
+        "name": _rec["name"] if active else None,
+        "last": _rec["last"],
+        "max": MAX_REC_SECONDS,
+    }
 
 
 def _reader():
@@ -135,6 +219,15 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        if path == "/record/status":
+            body = json.dumps(_record_status(), ensure_ascii=False).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if path == "/stream":
             self.send_response(200)
             self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
@@ -158,6 +251,29 @@ class Handler(BaseHTTPRequestHandler):
 
         self.send_response(404)
         self.end_headers()
+
+    def do_POST(self):
+        path = self.path.split("?")[0]
+        try:
+            ln = int(self.headers.get("Content-Length", "0") or 0)
+            if ln > 0:
+                self.rfile.read(min(ln, 65536))
+        except Exception:
+            pass
+        if path == "/record/start":
+            res = _record_start()
+        elif path == "/record/stop":
+            res = _record_stop()
+        else:
+            self.send_response(404)
+            self.end_headers()
+            return
+        body = json.dumps(res, ensure_ascii=False).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 if __name__ == "__main__":
