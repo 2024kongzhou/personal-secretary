@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.31.0-routeheader';
+const CACHE_NAME = 'xiaoya-v2.32.0-gsearch';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
