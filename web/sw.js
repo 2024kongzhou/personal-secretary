@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.47.2-lficon-light';
+const CACHE_NAME = 'xiaoya-v2.47.3-lficon-float';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
