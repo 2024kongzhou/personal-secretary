@@ -7484,28 +7484,37 @@
           '</div>';
           document.body.appendChild(ov);
           const sImg = document.getElementById('screenLiveImg');
-          let lastMove = 0;
           const rel = (e) => { const r = sImg.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height}; };
+          let lastMove = 0, downAt = 0, downX = 0, downY = 0, moved = false, lpTimer = null;
+          const clearLp = () => { if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
+          sImg.addEventListener('pointerdown', (e) => {
+            if(!window.__screenCtl) return;
+            downAt = Date.now(); downX = e.clientX; downY = e.clientY; moved = false;
+            clearLp();
+            const p = rel(e);
+            if(e.button === 2){ screenSendCmd({type:'rclick', x:p.x, y:p.y}); return; }
+            // 长按 600ms 不移动 = 右键
+            lpTimer = setTimeout(() => {
+              if(!moved){ screenSendCmd({type:'rclick', x:p.x, y:p.y}); moved = true; }
+            }, 600);
+          });
           sImg.addEventListener('pointermove', (e) => {
             if(!window.__screenCtl) return;
+            if(downAt && Math.hypot(e.clientX-downX, e.clientY-downY) > 6){ moved = true; clearLp(); }
             const now = Date.now();
             if(now - lastMove < 50) return;
             lastMove = now;
             const p = rel(e); screenSendCmd({type:'move', x:p.x, y:p.y});
           });
-          sImg.addEventListener('click', (e) => {
+          sImg.addEventListener('pointerup', (e) => {
             if(!window.__screenCtl) return;
+            clearLp();
+            if(moved || e.button === 2) return;        // 拖过 / 右键 → 不算点击
+            if(Date.now() - downAt > 700) return;       // 长按已按右键处理
             const p = rel(e); screenSendCmd({type:'click', x:p.x, y:p.y});
           });
-          sImg.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            if(!window.__screenCtl) return;
-            const p = rel(e); screenSendCmd({type:'rclick', x:p.x, y:p.y});
-          });
-          sImg.addEventListener('dblclick', (e) => {
-            if(!window.__screenCtl) return;
-            const p = rel(e); screenSendCmd({type:'dblclick', x:p.x, y:p.y});
-          });
+          sImg.addEventListener('pointercancel', () => { clearLp(); moved = true; });
+          sImg.addEventListener('contextmenu', (e) => e.preventDefault());
           sImg.addEventListener('wheel', (e) => {
             if(!window.__screenCtl) return;
             e.preventDefault();
