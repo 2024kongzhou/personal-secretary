@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.47.17-screentap';
+const CACHE_NAME = 'xiaoya-v2.47.19-screenfs';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

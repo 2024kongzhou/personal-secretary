@@ -1900,6 +1900,38 @@
         .wb-cmd-overlay, .wb-cmd-panel, .wb-toast { animation: none; }
       }
 
+      /* 10) 电脑屏幕弹层：全屏 / 横屏自适应 / 显示区可调 */
+      .screen-modal { max-width: 640px; }
+      .screen-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+      .screen-head .screen-title { font-size:16px; font-weight:700; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .screen-head-btns { display:flex; gap:6px; flex:0 0 auto; }
+      .screen-body { display:flex; flex-direction:column; gap:10px; flex:1; min-height:0; overflow-y:auto; }
+      .screen-view { position:relative; background:#000; border-radius:12px; overflow:hidden; width:100%; aspect-ratio:16/9; flex:0 0 auto; }
+      .screen-view img { width:100%; height:100%; object-fit:contain; display:block; touch-action:none; user-select:none; -webkit-user-drag:none; }
+      .screen-grip { height:16px; display:flex; align-items:center; justify-content:center; touch-action:none; cursor:ns-resize; flex:0 0 auto; }
+      .screen-grip span { width:46px; height:4px; border-radius:2px; background:var(--border-color,#ccc); }
+      .screen-ctrl { display:flex; flex-direction:column; }
+      .screen-ctrl .screen-row { display:flex; gap:10px; }
+      /* 全屏（伪全屏 + 浏览器全屏） */
+      .screen-modal.screen-fs { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; border-radius:0; padding:0; background:#000; z-index:1500; }
+      .screen-modal.screen-fs .screen-head { position:absolute; top:0; left:0; right:0; z-index:6; margin:0; padding:calc(8px + env(safe-area-inset-top)) 12px 22px; background:linear-gradient(rgba(0,0,0,.7), rgba(0,0,0,0)); }
+      .screen-modal.screen-fs .screen-head .screen-title { display:none; }
+      .screen-modal.screen-fs .screen-body { flex-direction:column; gap:0; overflow:hidden; }
+      .screen-modal.screen-fs .screen-view { flex:1; min-height:0; aspect-ratio:auto; border-radius:0; }
+      .screen-modal.screen-fs .screen-grip { display:none; }
+      .screen-modal.screen-fs .screen-ctrl { display:none; position:absolute; left:0; right:0; bottom:0; z-index:5; background:rgba(0,0,0,.8); padding:12px 14px calc(12px + env(safe-area-inset-bottom)); max-height:62%; overflow-y:auto; }
+      .screen-modal.screen-fs.ctrl-open .screen-ctrl { display:flex; }
+      .screen-modal .screen-kb-btn { display:none; }
+      .screen-modal.screen-fs .screen-kb-btn { display:inline-block; }
+      /* 手机横屏：左画面右控制 */
+      @media (orientation: landscape) and (max-height: 600px) {
+        .note-modal.screen-modal { width:100vw; height:100dvh; max-width:none; max-height:100dvh; border-radius:0; padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); }
+        .screen-modal:not(.screen-fs) .screen-body { flex-direction:row; align-items:stretch; gap:10px; }
+        .screen-modal:not(.screen-fs) .screen-view { flex:1 1 auto; min-width:0; aspect-ratio:auto; height:100% !important; }
+        .screen-modal:not(.screen-fs) .screen-grip { display:none; }
+        .screen-modal:not(.screen-fs) .screen-ctrl { flex:0 0 260px; width:260px; overflow-y:auto; }
+      }
+
 </style>
   <link rel="manifest" href="./manifest.json?v=1793520331">
   <meta name="theme-color" content="#0d1527">
@@ -7455,36 +7487,58 @@
           ov.id = 'screenOverlay';
           ov.className = 'note-modal-overlay';
           ov.style.zIndex = '1300';
-          ov.innerHTML = '<div class="note-modal" style="max-width:640px;max-height:88vh;overflow-y:auto;">'+
-            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">'+
-              '<div style="font-size:16px;font-weight:700;color:var(--text-primary);">电脑屏幕实时画面</div>'+
-              '<button class="btn-pill" onclick="closeScreenLive()">关闭</button></div>'+
-            '<div style="background:#000;border-radius:12px;overflow:hidden;position:relative;min-height:200px;">'+
-              '<img id="screenLiveImg" alt="电脑屏幕" style="width:100%;display:block;">'+
-              '<div id="screenLiveStatus" style="position:absolute;left:8px;top:8px;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:8px;">连接中…</div>'+
+          ov.innerHTML = '<div class="note-modal screen-modal" id="screenModal">'+
+            '<div class="screen-head">'+
+              '<div class="screen-title">电脑屏幕实时画面</div>'+
+              '<div class="screen-head-btns">'+
+                '<button class="btn-pill" id="screenCtlBtn" onclick="screenToggleControl()">操控：关</button>'+
+                '<button class="btn-pill screen-kb-btn" id="screenKbBtn" onclick="screenToggleKb()">键盘</button>'+
+                '<button class="btn-pill" id="screenFsBtn" onclick="screenToggleFullscreen()">全屏</button>'+
+                '<button class="btn-pill" onclick="closeScreenLive()">关闭</button>'+
+              '</div>'+
             '</div>'+
-            '<div style="display:flex;gap:10px;margin-top:12px;">'+
-              '<button class="btn btn-primary" style="flex:1;" onclick="screenSnapToXiaoya()">截图存进小雅</button>'+
-              '<button class="btn btn-secondary" style="flex:1;" onclick="openScreenHelp()">怎么连 PC</button>'+
+            '<div class="screen-body">'+
+              '<div class="screen-view" id="screenView">'+
+                '<img id="screenLiveImg" alt="电脑屏幕">'+
+                '<div id="screenLiveStatus" style="position:absolute;left:8px;top:8px;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:8px;z-index:3;">连接中…</div>'+
+              '</div>'+
+              '<div class="screen-grip" id="screenResize" title="拖动调节显示区大小"><span></span></div>'+
+              '<div class="screen-ctrl" id="screenCtrl">'+
+                '<div class="screen-row">'+
+                  '<button class="btn btn-primary" style="flex:1;" onclick="screenSnapToXiaoya()">截图存进小雅</button>'+
+                  '<button class="btn btn-secondary" style="flex:1;" onclick="openScreenHelp()">怎么连 PC</button>'+
+                '</div>'+
+                '<div class="screen-row" style="margin-top:10px;align-items:center;">'+
+                  '<input id="screenTypeInput" placeholder="输入要打给电脑的字" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--border-color,#ddd);font-size:13px;">'+
+                  '<button class="btn btn-secondary" style="flex:0 0 auto;" onclick="screenSendType()">发送</button>'+
+                '</div>'+
+                '<div class="screen-row" style="margin-top:8px;flex-wrap:wrap;gap:8px;">'+
+            '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'key\',key:\'enter\'})">回车</button>'+
+            '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'key\',key:\'esc\'})">Esc</button>'+
+            '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'key\',key:\'tab\'})">Tab</button>'+
+            '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'key\',key:\'backspace\'})">退格</button>'+
+            '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'hotkey\',keys:[\'ctrl\',\'c\']})">复制</button>'+
+            '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'hotkey\',keys:[\'ctrl\',\'v\']})">粘贴</button>'+
+                '</div>'+
+                '<div id="screenHelpHint" style="font-size:12px;color:var(--text-muted);margin-top:6px;text-align:center;min-height:16px;"></div>'+
+              '</div>'+
             '</div>'+
-            '<div style="display:flex;gap:10px;margin-top:10px;align-items:center;">'+
-              '<button class="btn btn-secondary" id="screenCtlBtn" style="flex:0 0 auto;" onclick="screenToggleControl()">远程操控：关</button>'+
-              '<input id="screenTypeInput" placeholder="输入要打给电脑的字" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--border-color,#ddd);font-size:13px;">'+
-              '<button class="btn btn-secondary" style="flex:0 0 auto;" onclick="screenSendType()">发送</button>'+
-            '</div>'+
-            '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">'+
-              '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'key\',key:\'enter\'})">回车</button>'+
-              '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'key\',key:\'esc\'})">Esc</button>'+
-              '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'key\',key:\'tab\'})">Tab</button>'+
-              '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'key\',key:\'backspace\'})">退格</button>'+
-              '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'hotkey\',keys:[\'ctrl\',\'c\']})">复制</button>'+
-              '<button class="btn btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;" onclick="screenSendCmd({type:\'hotkey\',keys:[\'ctrl\',\'v\']})">粘贴</button>'+
-            '</div>'+
-            '<div id="screenHelpHint" style="font-size:12px;color:var(--text-muted);margin-top:6px;text-align:center;min-height:16px;"></div>'+
           '</div>';
           document.body.appendChild(ov);
           const sImg = document.getElementById('screenLiveImg');
-          const rel = (e) => { const r = sImg.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height}; };
+          // 画面按 object-fit:contain 缩放，坐标要扣掉黑边（letterbox）
+          const drawnRect = () => {
+            const r = sImg.getBoundingClientRect();
+            const nw = sImg.naturalWidth || 16, nh = sImg.naturalHeight || 9;
+            const sc = Math.min(r.width / nw, r.height / nh);
+            const w = nw * sc, h = nh * sc;
+            return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+          };
+          const rel = (e) => {
+            const r = drawnRect();
+            const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+            return { x, y, inside: x >= 0 && x <= 1 && y >= 0 && y <= 1 };
+          };
           let lastMove = 0, downAt = 0, downX = 0, downY = 0, moved = false, lpTimer = null;
           const clearLp = () => { if(lpTimer){ clearTimeout(lpTimer); lpTimer = null; } };
           sImg.addEventListener('pointerdown', (e) => {
@@ -7492,6 +7546,7 @@
             downAt = Date.now(); downX = e.clientX; downY = e.clientY; moved = false;
             clearLp();
             const p = rel(e);
+            if(!p.inside) return;
             if(e.button === 2){ screenSendCmd({type:'rclick', x:p.x, y:p.y}); return; }
             // 长按 600ms 不移动 = 右键
             lpTimer = setTimeout(() => {
@@ -7511,7 +7566,7 @@
             clearLp();
             if(moved || e.button === 2) return;        // 拖过 / 右键 → 不算点击
             if(Date.now() - downAt > 700) return;       // 长按已按右键处理
-            const p = rel(e); screenSendCmd({type:'click', x:p.x, y:p.y});
+            const p = rel(e); if(!p.inside) return; screenSendCmd({type:'click', x:p.x, y:p.y});
           });
           sImg.addEventListener('pointercancel', () => { clearLp(); moved = true; });
           sImg.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -7520,6 +7575,43 @@
             e.preventDefault();
             screenSendCmd({type:'scroll', dy: e.deltaY > 0 ? -120 : 120});
           }, {passive:false});
+
+          // ---- 显示区大小可调：拖底部手柄改高度，记在本地 ----
+          const sView = document.getElementById('screenView');
+          const sHandle = document.getElementById('screenResize');
+          let dragY = 0, dragH = 0, dragging = false;
+          const applyViewH = (h) => { sView.style.aspectRatio = 'auto'; sView.style.height = h + 'px'; };
+          try { const saved = parseFloat(localStorage.getItem('screenViewH') || ''); if(saved > 100) applyViewH(saved); } catch(_){}
+          sHandle.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            dragging = true; dragY = e.clientY; dragH = sView.getBoundingClientRect().height;
+            try { sHandle.setPointerCapture(e.pointerId); } catch(_){}
+          });
+          sHandle.addEventListener('pointermove', (e) => {
+            if(!dragging) return;
+            const maxH = Math.max(220, window.innerHeight * 0.78);
+            const h = Math.max(150, Math.min(maxH, dragH + (e.clientY - dragY)));
+            applyViewH(Math.round(h));
+          });
+          const endDrag = () => {
+            if(!dragging) return; dragging = false;
+            try { localStorage.setItem('screenViewH', sView.style.height.replace('px','')); } catch(_){}
+          };
+          sHandle.addEventListener('pointerup', endDrag);
+          sHandle.addEventListener('pointercancel', endDrag);
+
+          // 浏览器全屏被系统手势退出时，同步 UI
+          if(!window.__screenFsHooked){
+            window.__screenFsHooked = true;
+            document.addEventListener('fullscreenchange', () => {
+              const m = document.getElementById('screenModal');
+              if(!m) return;
+              if(!document.fullscreenElement && m.classList.contains('screen-fs')){
+                m.classList.remove('screen-fs', 'ctrl-open');
+                const b = document.getElementById('screenFsBtn'); if(b) b.innerText = '全屏';
+              }
+            });
+          }
         }
         ov.classList.remove('hidden');
         const img = document.getElementById('screenLiveImg');
@@ -7529,6 +7621,9 @@
       window.closeScreenLive = function(){
         const ov = document.getElementById('screenOverlay');
         if(!ov) return;
+        const sm = document.getElementById('screenModal');
+        if(sm) sm.classList.remove('screen-fs', 'ctrl-open');
+        if(document.fullscreenElement){ try { document.exitFullscreen(); } catch(_){} }
         const img = document.getElementById('screenLiveImg');
         if(img) img.src = '';
         ov.classList.add('hidden');
@@ -7578,10 +7673,33 @@
         window.__screenCtl = !window.__screenCtl;
         const btn = document.getElementById('screenCtlBtn');
         const img = document.getElementById('screenLiveImg');
-        if(btn) btn.innerText = window.__screenCtl ? '远程操控：开' : '远程操控：关';
+        if(btn) btn.innerText = window.__screenCtl ? '操控：开' : '操控：关';
         if(btn) btn.style.background = window.__screenCtl ? 'var(--primary-color,#e8734a)' : '';
         if(btn) btn.style.color = window.__screenCtl ? '#fff' : '';
         if(img) img.style.cursor = window.__screenCtl ? 'crosshair' : 'default';
+      };
+      window.screenToggleFullscreen = function(){
+        const m = document.getElementById('screenModal');
+        if(!m) return;
+        const on = !m.classList.contains('screen-fs');
+        m.classList.toggle('screen-fs', on);
+        if(!on) m.classList.remove('ctrl-open');
+        const b = document.getElementById('screenFsBtn'); if(b) b.innerText = on ? '退出全屏' : '全屏';
+        const kb = document.getElementById('screenKbBtn'); if(kb) kb.innerText = '键盘';
+        try {
+          if(on){
+            if(m.requestFullscreen) m.requestFullscreen().catch(()=>{});
+            else if(m.webkitRequestFullscreen) m.webkitRequestFullscreen();
+          } else if(document.fullscreenElement){
+            document.exitFullscreen();
+          }
+        } catch(_){}
+      };
+      window.screenToggleKb = function(){
+        const m = document.getElementById('screenModal');
+        if(!m) return;
+        const open = m.classList.toggle('ctrl-open');
+        const kb = document.getElementById('screenKbBtn'); if(kb) kb.innerText = open ? '收起' : '键盘';
       };
       window.screenSendType = function(){
         const el = document.getElementById('screenTypeInput');
