@@ -7616,6 +7616,13 @@
         ov.classList.remove('hidden');
         const img = document.getElementById('screenLiveImg');
         img.src = '/api/screen/stream?token=' + encodeURIComponent(tok) + '&t=' + Date.now();
+        window.__screenResMode = null;
+        setTimeout(screenSyncResMode, 200);
+        if(!window.__screenResizeHooked){
+          window.__screenResizeHooked = true;
+          window.addEventListener('resize', () => { setTimeout(screenSyncResMode, 300); });
+          window.addEventListener('orientationchange', () => { setTimeout(screenSyncResMode, 500); });
+        }
         screenLiveStatusPoll();
       };
       window.closeScreenLive = function(){
@@ -7623,6 +7630,8 @@
         if(!ov) return;
         const sm = document.getElementById('screenModal');
         if(sm) sm.classList.remove('screen-fs', 'ctrl-open');
+        window.__screenResMode = null;
+        fetch('/api/screen/config?mode=lo&token=' + encodeURIComponent(localStorage.getItem('xiaoya_token') || '')).catch(()=>{});
         if(document.fullscreenElement){ try { document.exitFullscreen(); } catch(_){} }
         const img = document.getElementById('screenLiveImg');
         if(img) img.src = '';
@@ -7685,6 +7694,7 @@
         m.classList.toggle('screen-fs', on);
         if(!on) m.classList.remove('ctrl-open');
         const b = document.getElementById('screenFsBtn'); if(b) b.innerText = on ? '退出全屏' : '全屏';
+        setTimeout(screenSyncResMode, 150);
         const kb = document.getElementById('screenKbBtn'); if(kb) kb.innerText = '键盘';
         try {
           if(on){
@@ -7694,6 +7704,19 @@
             document.exitFullscreen();
           }
         } catch(_){}
+      };
+      window.screenSyncResMode = function(){
+        const tok = localStorage.getItem('xiaoya_token') || '';
+        const img = document.getElementById('screenLiveImg');
+        if(!img) return;
+        const r = img.getBoundingClientRect();
+        const nw = img.naturalWidth || 16, nh = img.naturalHeight || 9;
+        const sc = Math.min(r.width / nw, r.height / nh);
+        const needPx = (nw * sc) * (window.devicePixelRatio || 1);
+        const mode = needPx >= 1200 ? 'hi' : 'lo';   // 显示宽度超过源图(1280)就切高清
+        if(window.__screenResMode === mode) return;
+        window.__screenResMode = mode;
+        fetch('/api/screen/config?mode=' + mode + '&token=' + encodeURIComponent(tok)).catch(()=>{});
       };
       window.screenToggleKb = function(){
         const m = document.getElementById('screenModal');

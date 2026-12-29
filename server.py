@@ -1830,7 +1830,7 @@ def _bg_autofile_by_id(record_id):
 
 
 # ---- 电脑屏幕（PC 端 pc_screen_agent.py 推流，小雅内嵌 MJPEG）----
-SCREEN = {"frame": b"", "seq": 0, "ts": 0.0, "fps": 0.0}
+SCREEN = {"frame": b"", "seq": 0, "ts": 0.0, "fps": 0.0, "want_w": 0, "want_fps": 0}
 SCREEN_COND = threading.Condition()
 SCREEN_MAX_BYTES = 8 * 1024 * 1024
 
@@ -1841,7 +1841,7 @@ SCREEN_CMDS_MAX = 200
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.1.34"
+    server_version = "PersonalSecretary/0.1.35"
 
     def log_message(self, fmt, *args):
         return
@@ -2090,7 +2090,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"ok": True, "alive": alive,
                                         "fps": SCREEN["fps"],
                                         "age": round(age, 1) if age >= 0 else None,
-                                        "size": len(SCREEN["frame"])})
+                                        "size": len(SCREEN["frame"]),
+                                        "want_w": SCREEN.get("want_w", 0),
+                                        "want_fps": SCREEN.get("want_fps", 0)})
 
     def _screen_stream(self):
         self.send_response(200)
@@ -2146,11 +2148,26 @@ class Handler(BaseHTTPRequestHandler):
             SCREEN_CMDS.append(cmd)
         return self.send_json(200, {"ok": True})
 
+    def _screen_config(self):
+        """前端按显示尺寸告诉后端需要多高的推流分辨率（全屏/横屏 → hi）"""
+        qs = parse_qs(urlparse(self.path).query)
+        mode = (qs.get("mode") or [""])[0]
+        if mode == "hi":
+            SCREEN["want_w"] = 2560
+            SCREEN["want_fps"] = 8
+        elif mode == "lo":
+            SCREEN["want_w"] = 1280
+            SCREEN["want_fps"] = 12
+        return self.send_json(200, {"ok": True, "want_w": SCREEN.get("want_w", 0),
+                                    "want_fps": SCREEN.get("want_fps", 0)})
+
     def _screen_cmds_get(self):
         with SCREEN_CMDS_LOCK:
             cmds = list(SCREEN_CMDS)
             SCREEN_CMDS.clear()
-        return self.send_json(200, {"ok": True, "cmds": cmds})
+        return self.send_json(200, {"ok": True, "cmds": cmds,
+                                    "want_w": SCREEN.get("want_w", 0),
+                                    "want_fps": SCREEN.get("want_fps", 0)})
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -2213,6 +2230,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._screen_snapshot()
             if path == "/api/screen/cmds":
                 return self._screen_cmds_get()
+            if path == "/api/screen/config":
+                return self._screen_config()
 
             if path == "/api/logs":
                 log_entries = []
@@ -2316,7 +2335,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.34", "capture": "L0",
+                    "version": "0.1.35", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2419,7 +2438,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.34",
+                    "version": "0.1.35",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
