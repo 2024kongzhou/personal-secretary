@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.47.5-lficon-depth';
+const CACHE_NAME = 'xiaoya-v2.47.6-lficon-ticks';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
