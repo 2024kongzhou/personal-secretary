@@ -4,6 +4,13 @@
 
 ---
 
+## [v0.1.32] - 2026-12-29
+### 新增 (Added) —— 电脑屏幕远程操控
+- 后端：`POST /api/screen/cmd`（指令入队，最多 200 条）、`GET /api/screen/cmds`（PC 轮询取走），鉴权同小雅
+- 前端：弹层加「远程操控」开关 + 点画面=鼠标点击、双击、右键、滚轮；输入框发送文字；回车/Esc/Tab/退格/复制/粘贴按钮；弹层限高可滚动
+- PC 端 `pc_screen_agent.py` 支持执行指令（pyautogui）：move/click/rclick/dblclick/scroll/key/hotkey/type，中文走剪贴板粘贴；`XIAOYA_CONTROL=0` 可关闭操控
+- `推屏幕到小雅.bat` 加装 pyautogui/pyperclip
+
 ## [v0.1.31] - 2026-12-29
 ### 优化 (Improved) —— 电脑屏幕弹层提示
 - 没画面时自动显示连接命令（带当前 token，可直接复制）

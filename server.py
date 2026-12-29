@@ -1834,9 +1834,14 @@ SCREEN = {"frame": b"", "seq": 0, "ts": 0.0, "fps": 0.0}
 SCREEN_COND = threading.Condition()
 SCREEN_MAX_BYTES = 8 * 1024 * 1024
 
+# 远程操控指令队列（PC 端轮询取走）
+SCREEN_CMDS = []
+SCREEN_CMDS_LOCK = threading.Lock()
+SCREEN_CMDS_MAX = 200
+
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.1.31"
+    server_version = "PersonalSecretary/0.1.32"
 
     def log_message(self, fmt, *args):
         return
@@ -2125,6 +2130,28 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             pass
 
+    # ---- 远程操控：指令入队 / PC 取走 ----
+    def _screen_cmd_post(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            body = json.loads(self.rfile.read(n).decode("utf-8")) if 0 < n <= 65536 else {}
+        except Exception:
+            body = {}
+        cmd = body.get("cmd") if isinstance(body, dict) else None
+        if not isinstance(cmd, dict) or not cmd.get("type"):
+            return self.send_json(400, {"ok": False, "error": "指令格式不对"})
+        with SCREEN_CMDS_LOCK:
+            if len(SCREEN_CMDS) >= SCREEN_CMDS_MAX:
+                SCREEN_CMDS.pop(0)
+            SCREEN_CMDS.append(cmd)
+        return self.send_json(200, {"ok": True})
+
+    def _screen_cmds_get(self):
+        with SCREEN_CMDS_LOCK:
+            cmds = list(SCREEN_CMDS)
+            SCREEN_CMDS.clear()
+        return self.send_json(200, {"ok": True, "cmds": cmds})
+
     def do_OPTIONS(self):
         self.send_response(204)
         self.set_cors_headers()
@@ -2184,6 +2211,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._screen_stream()
             if path == "/api/screen/snapshot":
                 return self._screen_snapshot()
+            if path == "/api/screen/cmds":
+                return self._screen_cmds_get()
 
             if path == "/api/logs":
                 log_entries = []
@@ -2287,7 +2316,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.31", "capture": "L0",
+                    "version": "0.1.32", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2390,7 +2419,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.31",
+                    "version": "0.1.32",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2568,6 +2597,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._cam_record_stop()
         if path == "/api/screen/push":
             return self._screen_push()
+        if path == "/api/screen/cmd":
+            return self._screen_cmd_post()
 
         # ========== Passkey / WebAuthn 端点 ==========
         def _rp_id():
