@@ -4,6 +4,17 @@
 
 ---
 
+## [v0.1.16] - 2026-12-29
+### 新增 (Added) —— 量房宝图标定稿
+- **新图标**：AI 生成（sensenova-u1.6-lite）的「羽毛 + 尺」图标——暖白底、渐变羽毛（紫→红→橙）、深色直尺轴 + 白色长短交替刻度
+- 导出多尺寸：`icon-512.png` / `icon-192.png` / `icon-180.png`（iOS 主屏）/ `icon-32.png` / `favicon.ico`
+- 新增 `web/liangfang/manifest.json`（PWA：standalone、theme #fff5f3、192/512 图标）
+- `index.html` head 换掉原来的 base64 图标，改为引用文件 + 加 manifest
+
+### 实测
+- 页面 head 已引用 `icon-180.png` / `manifest.json` / `icon-32.png` / `icon-192.png` ✓
+- manifest.json JSON 校验通过 ✓
+
 ## [v0.1.15] - 2026-12-28
 ### 新增 (Added) / 改进 (Changed) —— 量房宝
 - **尺寸默认单位新增 `m 米`**（mm / cm / m 三选一），全链路按所选单位换算：

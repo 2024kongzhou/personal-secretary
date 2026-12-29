@@ -1,0 +1,15 @@
+{
+  "name": "量房宝 · 自用量房工作台",
+  "short_name": "量房宝",
+  "description": "拍照 → 校准 → 自动标尺寸/算面积 → 生成量房单。无广告，数据在本机。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff5f3",
+  "theme_color": "#fff5f3",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
