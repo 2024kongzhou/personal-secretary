@@ -4,6 +4,11 @@
 
 ---
 
+## [v0.1.31] - 2026-12-29
+### 优化 (Improved) —— 电脑屏幕弹层提示
+- 没画面时自动显示连接命令（带当前 token，可直接复制）
+- 「怎么连 PC」也显示完整命令 + 外网地址写法
+
 ## [v0.1.30] - 2026-12-29
 ### 新增 (Added) —— 电脑屏幕实时画面合并进小雅
 - 后端：`POST /api/screen/push`（PC 推 JPEG）、`GET /api/screen/stream`（MJPEG）、`GET /api/screen/status`、`GET /api/screen/snapshot`，帧数据在进程内存，鉴权同小雅（支持 `?token=`）

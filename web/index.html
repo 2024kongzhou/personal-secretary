@@ -7482,6 +7482,7 @@
         const img = document.getElementById('screenLiveImg');
         if(img) img.src = '';
         ov.classList.add('hidden');
+        window.__screenHelpShown = false;
         if(window.__screenPollTimer){ clearInterval(window.__screenPollTimer); window.__screenPollTimer = null; }
       };
       window.screenLiveStatusPoll = function(){
@@ -7492,6 +7493,7 @@
             const r = await fetch('/api/screen/status?token=' + encodeURIComponent(tok));
             const d = await r.json();
             if(el) el.innerText = d.alive ? ('实时 · ' + (d.fps || 0) + ' fps') : 'PC 还没推画面';
+            if(!d.alive && !window.__screenHelpShown){ window.__screenHelpShown = true; window.openScreenHelp && window.openScreenHelp(); }
           }catch(e){ if(el) el.innerText = '连接失败'; }
         };
         upd();
@@ -7514,7 +7516,8 @@
       };
       window.openScreenHelp = function(){
         const el = document.getElementById('screenHelpHint');
-        if(el) el.innerHTML = '在电脑上运行：<br><code>pip install mss pillow</code><br><code>python pc_screen_agent.py 192.168.1.100:18765 12 1280 78 你的token</code>';
+        const tok = localStorage.getItem('xiaoya_token') || '';
+        if(el) el.innerHTML = '在电脑上运行：<br><code>pip install mss pillow</code><br><code style="word-break:break-all;">python pc_screen_agent.py 192.168.1.100:18765 12 1280 78 ' + tok + '</code><br>外网就把地址换成 <code>https://m.keyi.de5.net</code>';
       };
 
       // ---- 注入「我的」页数据工具卡 ----
