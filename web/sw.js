@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xiaoya-v2.47.13-lficon-i1';
+const CACHE_NAME = 'xiaoya-v2.47.14-screen';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

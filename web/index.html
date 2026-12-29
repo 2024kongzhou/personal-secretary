@@ -7446,6 +7446,77 @@
         }catch(e){ toast('保存失败：' + e.message); }
       };
 
+      // ---- 电脑屏幕：PC 推流实时看（合并进小雅）----
+      window.openScreenLive = function(){
+        const tok = localStorage.getItem('xiaoya_token') || '';
+        let ov = document.getElementById('screenOverlay');
+        if(!ov){
+          ov = document.createElement('div');
+          ov.id = 'screenOverlay';
+          ov.className = 'note-modal-overlay';
+          ov.style.zIndex = '1300';
+          ov.innerHTML = '<div class="note-modal" style="max-width:640px;">'+
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">'+
+              '<div style="font-size:16px;font-weight:700;color:var(--text-primary);">电脑屏幕实时画面</div>'+
+              '<button class="btn-pill" onclick="closeScreenLive()">关闭</button></div>'+
+            '<div style="background:#000;border-radius:12px;overflow:hidden;position:relative;min-height:200px;">'+
+              '<img id="screenLiveImg" alt="电脑屏幕" style="width:100%;display:block;">'+
+              '<div id="screenLiveStatus" style="position:absolute;left:8px;top:8px;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:8px;">连接中…</div>'+
+            '</div>'+
+            '<div style="display:flex;gap:10px;margin-top:12px;">'+
+              '<button class="btn btn-primary" style="flex:1;" onclick="screenSnapToXiaoya()">截图存进小雅</button>'+
+              '<button class="btn btn-secondary" style="flex:1;" onclick="openScreenHelp()">怎么连 PC</button>'+
+            '</div>'+
+            '<div id="screenHelpHint" style="font-size:12px;color:var(--text-muted);margin-top:6px;text-align:center;min-height:16px;"></div>'+
+          '</div>';
+          document.body.appendChild(ov);
+        }
+        ov.classList.remove('hidden');
+        const img = document.getElementById('screenLiveImg');
+        img.src = '/api/screen/stream?token=' + encodeURIComponent(tok) + '&t=' + Date.now();
+        screenLiveStatusPoll();
+      };
+      window.closeScreenLive = function(){
+        const ov = document.getElementById('screenOverlay');
+        if(!ov) return;
+        const img = document.getElementById('screenLiveImg');
+        if(img) img.src = '';
+        ov.classList.add('hidden');
+        if(window.__screenPollTimer){ clearInterval(window.__screenPollTimer); window.__screenPollTimer = null; }
+      };
+      window.screenLiveStatusPoll = function(){
+        const tok = localStorage.getItem('xiaoya_token') || '';
+        const el = document.getElementById('screenLiveStatus');
+        const upd = async () => {
+          try{
+            const r = await fetch('/api/screen/status?token=' + encodeURIComponent(tok));
+            const d = await r.json();
+            if(el) el.innerText = d.alive ? ('实时 · ' + (d.fps || 0) + ' fps') : 'PC 还没推画面';
+          }catch(e){ if(el) el.innerText = '连接失败'; }
+        };
+        upd();
+        if(window.__screenPollTimer) clearInterval(window.__screenPollTimer);
+        window.__screenPollTimer = setInterval(upd, 3000);
+      };
+      window.screenSnapToXiaoya = async function(){
+        const tok = localStorage.getItem('xiaoya_token') || '';
+        try{
+          const r = await fetch('/api/screen/snapshot?token=' + encodeURIComponent(tok));
+          if(!r.ok) throw new Error('抓帧失败 ' + r.status);
+          const blob = await r.blob();
+          const fd = new FormData();
+          fd.append('text', '电脑屏幕截图 ' + new Date().toLocaleString('zh-CN'));
+          fd.append('file', new File([blob], 'screen_' + Date.now() + '.jpg', {type:'image/jpeg'}));
+          const d = await captureWithQueue(fd, 'inbox');
+          if(d && d.ok){ toast('已存进收件箱'); loadInboxRecent && loadInboxRecent(); }
+          else toast((d && d.error) || '保存失败');
+        }catch(e){ toast('保存失败：' + e.message); }
+      };
+      window.openScreenHelp = function(){
+        const el = document.getElementById('screenHelpHint');
+        if(el) el.innerHTML = '在电脑上运行：<br><code>pip install mss pillow</code><br><code>python pc_screen_agent.py 192.168.1.100:18765 12 1280 78 你的token</code>';
+      };
+
       // ---- 注入「我的」页数据工具卡 ----
       function injectToolCard(){
         const mine=document.getElementById('section-mine');
@@ -7466,6 +7537,7 @@
             '<div class="wb-tool-btn" onclick="wbBackupStatus()"><span class="wb-ico">'+svg(ICON.shield)+'</span><b>备份状态</b><small>查看最近<br>备份时间</small></div>'+
             '<div class="wb-tool-btn" onclick="wbImport()"><span class="wb-ico">'+svg(ICON.layers)+'</span><b>导入数据</b><small>从 JSON 备份<br>恢复记录</small></div>'+
             '<div class="wb-tool-btn" onclick="openCameraLive()"><span class="wb-ico">'+svg(ICON.video)+'</span><b>实时看</b><small>USB 摄像头<br>实时画面</small></div>'+
+            '<div class="wb-tool-btn" onclick="openScreenLive()"><span class="wb-ico">'+svg(ICON.video)+'</span><b>电脑屏幕</b><small>PC 推流<br>实时画面</small></div>'+
           '</div>';
         inner.parentNode.appendChild(card);
       }

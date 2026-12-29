@@ -1829,8 +1829,14 @@ def _bg_autofile_by_id(record_id):
         logger.error(f"capture 自动归类异常[{record_id[:8]}]: {e}")
 
 
+# ---- 电脑屏幕（PC 端 pc_screen_agent.py 推流，小雅内嵌 MJPEG）----
+SCREEN = {"frame": b"", "seq": 0, "ts": 0.0, "fps": 0.0}
+SCREEN_COND = threading.Condition()
+SCREEN_MAX_BYTES = 8 * 1024 * 1024
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = "PersonalSecretary/0.1.02"
+    server_version = "PersonalSecretary/0.1.30"
 
     def log_message(self, fmt, *args):
         return
@@ -1852,7 +1858,7 @@ class Handler(BaseHTTPRequestHandler):
             return hmac.compare_digest(token, AUTH_TOKEN)
         # 摄像头 / 文件：<img>、<video>、<audio> 加载媒体带不了 Authorization 头，
         # 允许 ?token= 查询串（仅限这两个前缀，其他接口仍强制 Bearer）
-        if path.startswith("/api/camera/") or path.startswith("/api/files/"):
+        if path.startswith("/api/camera/") or path.startswith("/api/files/") or path.startswith("/api/screen/"):
             tk = (parse_qs(urlparse(self.path).query).get("token") or [""])[0]
             if tk:
                 return hmac.compare_digest(tk, AUTH_TOKEN)
@@ -2047,6 +2053,78 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, {"ok": True, "id": rec.get("id"), "file": rel,
                                     "duration": d.get("duration"), "size": d.get("size")})
 
+    # ---- 电脑屏幕（PC 推流 -> 小雅 MJPEG）----
+    def _screen_push(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            n = 0
+        if n <= 0 or n > SCREEN_MAX_BYTES:
+            return self.send_json(400, {"ok": False, "error": "空帧或帧过大"})
+        data = self.rfile.read(n)
+        if not data.startswith(b"\xff\xd8\xff"):
+            return self.send_json(400, {"ok": False, "error": "不是 JPEG"})
+        now = time.time()
+        with SCREEN_COND:
+            prev = SCREEN["ts"]
+            SCREEN["frame"] = data
+            SCREEN["seq"] += 1
+            if prev and now > prev:
+                inst = 1.0 / (now - prev)
+                SCREEN["fps"] = round(inst if SCREEN["fps"] <= 0 else SCREEN["fps"] * 0.8 + inst * 0.2, 1)
+            SCREEN["ts"] = now
+            SCREEN_COND.notify_all()
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _screen_status(self):
+        with SCREEN_COND:
+            age = (time.time() - SCREEN["ts"]) if SCREEN["ts"] else -1
+            alive = bool(SCREEN["frame"]) and age < 5
+            return self.send_json(200, {"ok": True, "alive": alive,
+                                        "fps": SCREEN["fps"],
+                                        "age": round(age, 1) if age >= 0 else None,
+                                        "size": len(SCREEN["frame"])})
+
+    def _screen_stream(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        seen = -1
+        try:
+            while True:
+                with SCREEN_COND:
+                    if SCREEN["seq"] == seen:
+                        SCREEN_COND.wait(timeout=15)   # 无新帧时等一会，防死循环
+                    data, seen = SCREEN["frame"], SCREEN["seq"]
+                if data:
+                    self.wfile.write(
+                        b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                        + str(len(data)).encode()
+                        + b"\r\n\r\n" + data + b"\r\n"
+                    )
+                    self.wfile.flush()
+        except Exception:
+            pass
+
+    def _screen_snapshot(self):
+        with SCREEN_COND:
+            data = SCREEN["frame"]
+        if not data:
+            return self.send_json(404, {"ok": False, "error": "还没有画面，先在 PC 上运行 pc_screen_agent.py"})
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(data)
+        except Exception:
+            pass
+
     def do_OPTIONS(self):
         self.send_response(204)
         self.set_cors_headers()
@@ -2100,6 +2178,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._cam_snapshot()
             if path == "/api/camera/stream":
                 return self._cam_stream()
+            if path == "/api/screen/status":
+                return self._screen_status()
+            if path == "/api/screen/stream":
+                return self._screen_stream()
+            if path == "/api/screen/snapshot":
+                return self._screen_snapshot()
 
             if path == "/api/logs":
                 log_entries = []
@@ -2203,7 +2287,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
                 return self.send_json(200, {
                     "ok": True, "service": "personal-secretary",
-                    "version": "0.1.29", "capture": "L0",
+                    "version": "0.1.30", "capture": "L0",
                     "ai_enabled": cfg.get("ai", {}).get("enabled", False)
                 })
 
@@ -2306,7 +2390,7 @@ class Handler(BaseHTTPRequestHandler):
                 records = list(all_records())
                 exported = {
                     "exported_at": datetime.now(timezone.utc).isoformat(),
-                    "version": "0.1.29",
+                    "version": "0.1.30",
                     "config": load_config(),
                     "reminders": load_reminders(),
                     "records": [data for _, data in records],
@@ -2482,6 +2566,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._cam_record_start()
         if path == "/api/camera/record/stop":
             return self._cam_record_stop()
+        if path == "/api/screen/push":
+            return self._screen_push()
 
         # ========== Passkey / WebAuthn 端点 ==========
         def _rp_id():

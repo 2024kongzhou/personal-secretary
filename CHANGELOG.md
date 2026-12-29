@@ -4,6 +4,13 @@
 
 ---
 
+## [v0.1.30] - 2026-12-29
+### 新增 (Added) —— 电脑屏幕实时画面合并进小雅
+- 后端：`POST /api/screen/push`（PC 推 JPEG）、`GET /api/screen/stream`（MJPEG）、`GET /api/screen/status`、`GET /api/screen/snapshot`，帧数据在进程内存，鉴权同小雅（支持 `?token=`）
+- 前端：「我的」页工具卡新增「电脑屏幕」入口，弹层实时看 + 状态条（fps）+「截图存进小雅」+「怎么连 PC」
+- PC 端 `pc_screen_agent.py` 改为推给小雅 `/api/screen/push?token=`，支持 https 与环境变量 `XIAOYA_TOKEN`
+- 停用独立服务 `nas-screen-server`（18080），代码留在 `/vol1/1000/screen-share/`
+
 ## [v0.1.29] - 2026-12-29
 ### 改进 (Changed) —— 量房宝图标：学 Google 理念，不抄配色
 - 去掉 Google 四色照搬，回到自己的深青 + 白
